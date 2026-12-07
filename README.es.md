@@ -1,14 +1,20 @@
+<div align="center">
+
+<img src="electron/icon.png" alt="Logo de LLM Tuner" width="120">
+
 # LLM Tuner
+
+**Detecta tu hardware y carga LLMs locales con la configuración más rápida en LM Studio u Ollama.**
+
+[![npm version](https://img.shields.io/npm/v/llm-tuner.svg?color=007c99)](https://www.npmjs.com/package/llm-tuner) [![CI](https://github.com/ronald32acunadev/llmtuner/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml) [![Licencia: MIT](https://img.shields.io/badge/license-MIT-007c99.svg)](LICENSE) [![Node.js >=24](https://img.shields.io/badge/node-%3E%3D24-007c99.svg)](package.json)
 
 [English](README.md) · **Español**
 
-[![npm version](https://img.shields.io/npm/v/llm-tuner.svg)](https://www.npmjs.com/package/llm-tuner)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Node.js Version](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](package.json)
+</div>
 
-Carga un LLM local con la configuración más rápida para el contexto que necesitas, en LM Studio u Ollama, en Windows, macOS y Linux. Tú eliges qué significa «mejor» mediante perfiles de carga deterministas: velocidad pura (`speed`), equilibrio (`balanced`) o máxima calidad de respuestas (`quality`).
+LLM Tuner (`llm-tuner`) ayuda a desarrolladores y usuarios de IA local a cargar modelos GGUF con la configuración verificada más rápida para una ventana de contexto determinada, en LM Studio u Ollama, en Windows, macOS y Linux. En lugar de adivinar el reparto de capas o la caché KV, eliges un perfil de carga determinista: velocidad pura (`speed`), equilibrio (`balanced`) o máxima fidelidad en GPU (`quality`).
 
-Ningún LLM decide la configuración. LLM Tuner lee la topología de tu hardware y los metadatos GGUF del modelo, calcula matemáticamente qué cabe en la VRAM, mide empíricamente las mejores configuraciones candidatas en hardware real y guarda la ganadora como un **preset** persistente. La próxima vez que cargues ese modelo con el mismo contexto y perfil, el preset se aplica de inmediato (~20 s) sin volver a medir.
+Ningún LLM adivina los parámetros. LLM Tuner inspecciona la topología de tu hardware y los metadatos de tensores GGUF, calcula qué cabe en la VRAM, mide las mejores configuraciones candidatas en hardware real y guarda la ganadora como un **preset** con huella de hardware para que futuras cargas se apliquen de inmediato (~20 s) sin volver a medir.
 
 ---
 
@@ -28,8 +34,10 @@ Ningún LLM decide la configuración. LLM Tuner lee la topología de tu hardware
 - [Flujo de ajuste y medición](#flujo-de-ajuste-y-medición)
 - [Arquitectura y rutas de almacenamiento](#arquitectura-y-rutas-de-almacenamiento)
 - [Soporte por plataforma](#soporte-por-plataforma)
+- [Documentación](#documentación)
 - [Desarrollo y pruebas](#desarrollo-y-pruebas)
 - [Solución de problemas y notas de plataforma](#solución-de-problemas-y-notas-de-plataforma)
+- [Soporte y contribuciones](#soporte-y-contribuciones)
 - [Licencia](#licencia)
 
 ---
@@ -50,6 +58,18 @@ Ningún LLM decide la configuración. LLM Tuner lee la topología de tu hardware
 ---
 
 ## Cómo funciona
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#007c99", "primaryTextColor": "#ffffff", "primaryBorderColor": "#007c99", "lineColor": "#7800c7"}}}%%
+flowchart LR
+  A["Detectar hardware y GGUF"] --> B["Elegir motor, modelo y contexto"]
+  B --> C{"¿Preset válido?"}
+  C -- "Sí (~20 s)" --> D["Aplicar configuración y cargar"]
+  C -- "No" --> E["Estimar VRAM y caché KV"]
+  E --> F["Medir mejores candidatas"]
+  F --> G["Guardar preset"]
+  G --> D
+```
 
 1. **Selección de motor**: Eliges LM Studio u Ollama. Si ninguno está instalado, LLM Tuner ofrece planes de instalación oficiales.
 2. **Modelo y contexto**: Seleccionas cualquiera de tus modelos descargados y defines la ventana de contexto deseada (entre `512` y el límite de entrenamiento del modelo, p. ej. `16384` tokens).
@@ -97,8 +117,8 @@ npx llm-tuner
 
 ### Requisitos previos
 
-- **Node.js**: `>= 24` (`engines.node` en [`package.json`](package.json)).
-- **Motor local**: LM Studio (0.4.25+) u Ollama instalado (o instálalo mediante el asistente integrado).
+- **Node.js**: `>= 24` (`engines.node` en [package.json](package.json)).
+- **Motor local**: LM Studio u Ollama instalado (o instálalo mediante el asistente integrado).
 
 ---
 
@@ -133,6 +153,7 @@ llm-tuner /ps
 llm-tuner /unload qwen2.5-coder:14b
 llm-tuner /engines
 llm-tuner engines storage --engine ollama --path /mnt/models/ollama
+llm-tuner /chat --engine ollama --model qwen2.5-coder:14b --prompt "Hola"
 llm-tuner /mcp
 llm-tuner /presets
 llm-tuner /serve
@@ -168,8 +189,12 @@ llm-tuner /serve
 llm-tuner /serve --host 0.0.0.0 --port 7860 --token mi-token-secreto
 ```
 
-- **Seguridad y sanitización de telemetría**: Las peticiones remotas o en modo servidor exigen el encabezado `Authorization: Bearer <token>` verificado mediante `crypto.timingSafeEqual`. Las respuestas remotas de `/api/state` omiten datos identificativos del host (distribución de SO, modelo exacto de CPU, IDs de bus PCI, UUIDs de GPU) y bloquean llamadas remotas a `/api/install` (`403 Forbidden`).
+- **Seguridad y sanitización de telemetría**: Las peticiones remotas o en modo servidor exigen el encabezado `Authorization: Bearer <token>` verificado mediante `crypto.timingSafeEqual`. Las respuestas remotas de `/api/state` omiten datos identificativos del host (distribución de SO, modelo exacto de CPU, IDs de bus PCI, UUIDs de GPU) y bloquean llamadas remotas a `/api/install` y descarga de modelos (`403 Forbidden`).
 - **Conexión desde clientes**: Agrega el servidor remoto (Nombre, URL, Token) en la interfaz de escritorio/web desde **Configuración → Servidores**, o selecciona un servidor guardado desde la CLI con `--server <id|nombre>`.
+- **Inicio automático al iniciar sesión**: Activa el arranque por usuario desde `/settings` o la Configuración de escritorio; consulta [docs/server-autostart.es.md](docs/server-autostart.es.md) para ver los detalles por sistema operativo y cómo recuperar el token.
+
+> [!WARNING]
+> HTTP sin cifrado no protege el token Bearer en tránsito. Usa HTTPS (por ejemplo, detrás de un proxy inverso o túnel VPN) en redes no confiables.
 
 ### Integración MCP para agentes de IA
 
@@ -211,6 +236,9 @@ llm-tuner --server gpu-rig --engine ollama --model llama3.1:8b --ctx 16384 --yes
 
 ### Referencia de opciones y banderas CLI
 
+<details>
+<summary>Mostrar todos los comandos y banderas CLI</summary>
+
 | Opción / Comando | Descripción | Valor predeterminado |
 | :--- | :--- | :--- |
 | `/load`, `load` | Ajustar y cargar un modelo con la configuración óptima. | Predeterminado al pasar opciones de ajuste |
@@ -244,6 +272,8 @@ llm-tuner --server gpu-rig --engine ollama --model llama3.1:8b --ctx 16384 --yes
 | `--name <nombre>` | Nombre personalizado del servidor MCP al usar `/mcp`. | ID del motor (`lmstudio` / `ollama`) |
 | `--apiKey <clave>` | Clave API personalizada para LM Studio al usar `/mcp`. | `sk-lm-local` |
 
+</details>
+
 ---
 
 ## Flujo de ajuste y medición
@@ -257,7 +287,7 @@ Para cada tipo de caché KV permitido por el perfil activo (`f16`, `q8_0`, `q4_0
 5. **Medición empírica**: Mide la velocidad de generación con un prompt corto y un prompt profundo (~50% del contexto objetivo), registrando uso de CPU y pico de VRAM.
 6. **Aplicación atómica y copias de seguridad**:
    - **LM Studio**: Escribe la configuración por modelo en `~/.lmstudio/.internal/user-concrete-model-default-config/` y actualiza `hardware-config.json`.
-   - **Ollama**: Crea un modelo ajustado (`<modelo>-tuned-<ctx>`) con `num_ctx`, `num_gpu` y `num_thread` fijados, y configura las variables de entorno del servicio (`OLLAMA_FLASH_ATTENTION`, `OLLAMA_KV_CACHE_TYPE`). Siempre se crea un respaldo con marca de tiempo (`*.bak-llm-tuner-*`) antes de modificar archivos.
+   - **Ollama**: Crea un modelo ajustado (`<modelo>-tuned-<ctx>k`) con `num_ctx`, `num_gpu` y `num_thread` fijados, y configura las variables de entorno del servicio (`OLLAMA_FLASH_ATTENTION`, `OLLAMA_KV_CACHE_TYPE`). Siempre se crea un respaldo con marca de tiempo (`*.bak-llm-tuner-*`) antes de modificar archivos.
 
 ---
 
@@ -268,37 +298,18 @@ Para cada tipo de caché KV permitido por el perfil activo (`f16`, `q8_0`, `q4_0
 ```text
 llmtuner/
 ├── src/
-│   ├── cli/                # Enrutador CLI, asistente interactivo y comandos slash
-│   │   ├── commands/       # load.js, ps.js, unload.js, engines.js, chat.js, mcp.js, presets.js, serve.js, servers.js, settings.js, help.js
-│   │   ├── animation.js    # Animación de progreso y telemetría en vivo en terminal
-│   │   ├── colors.js       # Estilos ANSI adaptados al tema
-│   │   ├── index.js        # Punto de entrada del binario CLI (llm-tuner)
-│   │   ├── nav.js          # Navegación hacia atrás con Backspace/Escape
-│   │   ├── profile.js      # Utilidades de selección de perfil en CLI
-│   │   └── router.js       # Parser de argumentos y bucle del menú interactivo
-│   ├── core/               # Detección de hardware, parser GGUF, estimador, presets y MCP
-│   │   ├── engines/        # Adaptadores para LM Studio y Ollama
-│   │   ├── mcp/            # Registro multiagente MCP y adaptadores JSON/TOML
-│   │   ├── benchmark.js    # Ejecutor de pruebas de contexto corto y profundo
-│   │   ├── client.js       # Cliente HTTP/SSE unificado (TunerApiClient)
-│   │   ├── estimator.js    # Modelado matemático de VRAM y caché KV
-│   │   ├── gguf.js         # Lector binario de cabeceras y tensores GGUF
-│   │   ├── hardware.js     # Detección de topología de GPU, PCIe, RAM y CPU
-│   │   ├── installer.js    # Planes de instalación multiplataforma de motores
-│   │   ├── llama-server.js # Arnés directo de llama-server para pruebas de LM Studio
-│   │   ├── presets.js      # Almacenamiento de presets con huella de hardware
-│   │   ├── profiles.js     # Reglas de los perfiles speed, balanced y quality
-│   │   ├── settings.js     # Preferencias persistentes y perfiles de servidores
-│   │   ├── telemetry.js    # Muestreo en vivo de CPU, RAM y VRAM de GPU
-│   │   ├── tuner.js        # Clase orquestadora principal (Tuner)
-│   │   └── updater.js      # Comprobación de actualizaciones en el registro npm
+│   ├── cli/                # Punto de entrada CLI (index.js), enrutador, menú interactivo y comandos slash
+│   │   └── commands/       # load.js, ps.js, unload.js, engines.js, chat.js, mcp.js, presets.js, serve.js, servers.js, settings.js, help.js
+│   ├── core/               # Detección de hardware, parser GGUF, estimador VRAM, benchmarks, presets, ajustes y cliente API
+│   │   ├── engines/        # Adaptadores de LM Studio y Ollama más configuración de servicio Ollama
+│   │   └── mcp/            # Registro multiagente MCP y adaptadores de configuración JSON/TOML
 │   ├── i18n/               # Catálogos de localización en inglés (en.js) y español (es.js)
-│   ├── platform/           # Autorización de servicio (ollama-authorize.js), autoarranque (server-autostart.js) y servidor compartido (shared-server.js)
-│   └── web/                # Servidor HTTP + SSE embebido (server.js) e interfaz gráfica web/escritorio (public/app.js, navigation.js, engine-management.js)
-├── electron/               # Lanzador de escritorio (launch.js) y proceso principal de Electron
-├── scripts/                # Scripts locales de utilidad y evaluación
+│   ├── platform/           # Autorización de servicio, inicio automático tras sesión y servidor compartido
+│   └── web/                # Servidor HTTP + SSE embebido (server.js) e interfaz web/escritorio (public/)
+├── electron/               # Lanzador de escritorio (launch.js), procesos main/preload de Electron e íconos
+├── scripts/                # Scripts locales de utilidad (ask_local_llm.py, configure_ollama_models.sh)
 ├── test/                   # Suite de pruebas nativas de Node.js (test/*.test.js)
-└── docs/                   # Especificaciones de diseño, historias de usuario e informes de evaluación
+└── docs/                   # Guía de usuario, guías de autoarranque, notas de lanzamiento, historias de usuario e informes
 ```
 
 ### Rutas de configuración y presets
@@ -324,6 +335,14 @@ Por defecto, las preferencias (`settings.json`), la configuración del servidor 
 
 ---
 
+## Documentación
+
+- [Guía de usuario (inglés)](docs/USER_GUIDE.md) — Recorrido completo de CLI, escritorio, equipos remotos, perfiles y solución de problemas.
+- [Guía de inicio automático del servidor](docs/server-autostart.es.md) ([English](docs/server-autostart.md)) — Registro de inicio por usuario, comportamiento por sistema operativo y recuperación del token.
+- [Notas de lanzamiento (v0.6.1)](docs/releases/0.6.1.md) — Novedades de la versión más reciente.
+
+---
+
 ## Desarrollo y pruebas
 
 Clona el repositorio e instala las dependencias:
@@ -339,7 +358,10 @@ npm start
 # Iniciar la aplicación de escritorio con Electron
 npm run desktop
 
-# Ejecutar la suite de pruebas automatizadas de Node.js (542 pruebas en 28 suites)
+# Ejecutar la interfaz web local directamente (por defecto http://127.0.0.1:7860)
+node src/web/server.js --open
+
+# Ejecutar la suite de pruebas automatizadas de Node.js
 npm test
 ```
 
@@ -357,6 +379,14 @@ npm test
 
 ---
 
+## Soporte y contribuciones
+
+- **¿Necesitas ayuda o encontraste un error?** Abre un reporte en el [rastreador de incidencias de GitHub](https://github.com/ronald32acunadev/llmtuner/issues).
+- **Mantenimiento**: Mantenido por Ronald Daniel Acuña Arias ([@ronald32acunadev](https://github.com/ronald32acunadev)).
+- **Pull requests**: Se aceptan contribuciones y reportes de errores. Ejecuta `npm test` antes de abrir un pull request contra `main` (verificado automáticamente por [CI](.github/workflows/ci.yml)).
+
+---
+
 ## Licencia
 
-Publicado bajo la [Licencia MIT](LICENSE).
+SPDX-License-Identifier: `MIT` — Copyright (c) 2026 Ronald Daniel Acuña Arias. Consulta [LICENSE](LICENSE) para el texto completo.

@@ -1,14 +1,20 @@
+<div align="center">
+
+<img src="electron/icon.png" alt="LLM Tuner logo" width="120">
+
 # LLM Tuner
+
+**Detect your hardware and load local LLMs with the fastest configuration on LM Studio or Ollama.**
+
+[![npm version](https://img.shields.io/npm/v/llm-tuner.svg?color=007c99)](https://www.npmjs.com/package/llm-tuner) [![CI](https://github.com/ronald32acunadev/llmtuner/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-007c99.svg)](LICENSE) [![Node.js >=24](https://img.shields.io/badge/node-%3E%3D24-007c99.svg)](package.json)
 
 **English** · [Español](README.es.md)
 
-[![npm version](https://img.shields.io/npm/v/llm-tuner.svg)](https://www.npmjs.com/package/llm-tuner)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Node.js Version](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](package.json)
+</div>
 
-Load a local LLM with the fastest configuration for the context you need, on LM Studio or Ollama, across Windows, macOS, and Linux. You choose what "best" means through deterministic load profiles: raw speed (`speed`), a balanced trade-off (`balanced`), or maximum answer quality (`quality`).
+LLM Tuner (`llm-tuner`) helps local-AI developers and enthusiasts load GGUF models with the fastest verified settings for a target context window on LM Studio or Ollama across Windows, macOS, and Linux. Instead of guessing GPU layer splits or KV cache settings, you pick a deterministic load profile—raw throughput (`speed`), quality-weighted speed (`balanced`), or maximum fidelity on GPU (`quality`).
 
-No LLM decides the configuration. LLM Tuner reads your hardware topology and model GGUF metadata, mathematically calculates what fits into VRAM, benchmarks the top candidate configurations on real hardware, and saves the winner as a persistent **preset**. The next time you load that model with the same context and profile, the preset is applied immediately (~20s) without re-measuring.
+No LLM guesses your settings. LLM Tuner inspects your hardware topology and GGUF tensor metadata, calculates what fits in VRAM, benchmarks the top candidates on real hardware, and saves the winner as a hardware-fingerprinted **preset** so future loads apply immediately (~20s) without re-measuring.
 
 ---
 
@@ -28,8 +34,10 @@ No LLM decides the configuration. LLM Tuner reads your hardware topology and mod
 - [Tuning Pipeline](#tuning-pipeline)
 - [Architecture & Storage Paths](#architecture--storage-paths)
 - [Platform Support](#platform-support)
+- [Documentation](#documentation)
 - [Development & Testing](#development--testing)
 - [Troubleshooting & Platform Notes](#troubleshooting--platform-notes)
+- [Support & Contributing](#support--contributing)
 - [License](#license)
 
 ---
@@ -50,6 +58,18 @@ No LLM decides the configuration. LLM Tuner reads your hardware topology and mod
 ---
 
 ## How It Works
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#007c99", "primaryTextColor": "#ffffff", "primaryBorderColor": "#007c99", "lineColor": "#7800c7"}}}%%
+flowchart LR
+  A["Detect Hardware & GGUF"] --> B["Pick Engine, Model & Context"]
+  B --> C{"Valid Preset?"}
+  C -- "Yes (~20s)" --> D["Apply Config & Load"]
+  C -- "No" --> E["Estimate VRAM & KV Cache"]
+  E --> F["Benchmark Top Candidates"]
+  F --> G["Save Preset"]
+  G --> D
+```
 
 1. **Engine Selection**: Select LM Studio or Ollama. If neither is installed, LLM Tuner offers official installation plans.
 2. **Model & Context**: Pick any locally downloaded model and set the desired context window (between `512` and the model's training limit, e.g., `16384` tokens).
@@ -97,8 +117,8 @@ npx llm-tuner
 
 ### Prerequisites
 
-- **Node.js**: `>= 24` (`engines.node` in [`package.json`](package.json)).
-- **Local Engine**: LM Studio (0.4.25+) or Ollama installed (or install via the built-in wizard).
+- **Node.js**: `>= 24` (`engines.node` in [package.json](package.json)).
+- **Local Engine**: LM Studio or Ollama installed (or install via the built-in wizard).
 
 ---
 
@@ -133,6 +153,7 @@ llm-tuner /ps
 llm-tuner /unload qwen2.5-coder:14b
 llm-tuner /engines
 llm-tuner engines storage --engine ollama --path /mnt/models/ollama
+llm-tuner /chat --engine ollama --model qwen2.5-coder:14b --prompt "Hello"
 llm-tuner /mcp
 llm-tuner /presets
 llm-tuner /serve
@@ -168,8 +189,12 @@ llm-tuner /serve
 llm-tuner /serve --host 0.0.0.0 --port 7860 --token my-secret-token
 ```
 
-- **Security & Telemetry Sanitization**: Remote and server-mode requests require `Authorization: Bearer <token>` verified via `crypto.timingSafeEqual`. Remote `/api/state` responses strip host-identifying details (OS distro, CPU brand, PCI bus IDs, GPU UUIDs) and block remote `/api/install` calls (`403 Forbidden`).
+- **Security & Telemetry Sanitization**: Remote and server-mode requests require `Authorization: Bearer <token>` verified via `crypto.timingSafeEqual`. Remote `/api/state` responses strip host-identifying details (OS distro, CPU brand, PCI bus IDs, GPU UUIDs) and block remote `/api/install` and model-download calls (`403 Forbidden`).
 - **Client Connection**: Add the remote server (Name, URL, Token) in the Desktop/Web UI under **Settings → Servers**, or select a configured server from the CLI with `--server <id|name>`.
+- **Login Autostart**: Enable per-user startup after login via `/settings` or Desktop Settings; see [docs/server-autostart.md](docs/server-autostart.md) for OS details and token retrieval.
+
+> [!WARNING]
+> Plain HTTP does not encrypt the Bearer authentication token in transit. Use HTTPS (for example via a reverse proxy or VPN tunnel) on untrusted networks.
 
 ### MCP Server Integration for AI Agents
 
@@ -211,6 +236,9 @@ llm-tuner --server gpu-rig --engine ollama --model llama3.1:8b --ctx 16384 --yes
 
 ### CLI Options & Flags Reference
 
+<details>
+<summary>Show all CLI commands and flags</summary>
+
 | Flag / Command | Description | Default |
 | :--- | :--- | :--- |
 | `/load`, `load` | Tune and load a model with optimal hardware settings. | Default when tuning flags are passed |
@@ -244,6 +272,8 @@ llm-tuner --server gpu-rig --engine ollama --model llama3.1:8b --ctx 16384 --yes
 | `--name <name>` | Custom MCP server name when running `/mcp`. | Engine ID (`lmstudio` / `ollama`) |
 | `--apiKey <key>` | Custom API key for LM Studio when running `/mcp`. | `sk-lm-local` |
 
+</details>
+
 ---
 
 ## Tuning Pipeline
@@ -257,7 +287,7 @@ For each KV cache type permitted by the active profile (`f16`, `q8_0`, `q4_0`):
 5. **Empirical Benchmarking**: Measures token generation throughput on a short prompt and a deep prompt (~50% of target context), sampling CPU load and peak VRAM.
 6. **Atomic Application & Backups**:
    - **LM Studio**: Writes per-model configuration under `~/.lmstudio/.internal/user-concrete-model-default-config/` and updates `hardware-config.json`.
-   - **Ollama**: Creates a tuned model tag (`<model>-tuned-<ctx>`) with fixed `num_ctx`, `num_gpu`, and `num_thread`, and configures service environment variables (`OLLAMA_FLASH_ATTENTION`, `OLLAMA_KV_CACHE_TYPE`). Timestamped backups (`*.bak-llm-tuner-*`) are created before modifying files.
+   - **Ollama**: Creates a tuned model tag (`<model>-tuned-<ctx>k`) with fixed `num_ctx`, `num_gpu`, and `num_thread`, and configures service environment variables (`OLLAMA_FLASH_ATTENTION`, `OLLAMA_KV_CACHE_TYPE`). Timestamped backups (`*.bak-llm-tuner-*`) are created before modifying files.
 
 ---
 
@@ -268,37 +298,18 @@ For each KV cache type permitted by the active profile (`f16`, `q8_0`, `q4_0`):
 ```text
 llmtuner/
 ├── src/
-│   ├── cli/                # CLI router, interactive wizard, and slash commands
-│   │   ├── commands/       # load.js, ps.js, unload.js, engines.js, chat.js, mcp.js, presets.js, serve.js, servers.js, settings.js, help.js
-│   │   ├── animation.js    # Live terminal telemetry and progress animation
-│   │   ├── colors.js       # Theme-aware ANSI styling
-│   │   ├── index.js        # CLI binary entrypoint (llm-tuner)
-│   │   ├── nav.js          # Backspace/escape step navigation wrapper
-│   │   ├── profile.js      # CLI profile selection helpers
-│   │   └── router.js       # Argument parser and interactive menu loop
-│   ├── core/               # Hardware detection, GGUF parser, estimator, presets, MCP
-│   │   ├── engines/        # LM Studio and Ollama engine adapters
-│   │   ├── mcp/            # Multi-agent MCP registry plus JSON and TOML adapters
-│   │   ├── benchmark.js    # Short and deep-context benchmark runner
-│   │   ├── client.js       # Unified HTTP/SSE TunerApiClient for local/remote servers
-│   │   ├── estimator.js    # VRAM placement and KV cache modeling
-│   │   ├── gguf.js         # Binary GGUF header and tensor reader
-│   │   ├── hardware.js     # GPU, PCIe, RAM, and CPU topology detection
-│   │   ├── installer.js    # Cross-platform engine installation plans
-│   │   ├── llama-server.js # Direct llama-server harness for LM Studio benchmarks
-│   │   ├── presets.js      # Hardware-fingerprinted preset storage
-│   │   ├── profiles.js     # Speed, balanced, and quality profile rules
-│   │   ├── settings.js     # Persistent user settings and server profiles
-│   │   ├── telemetry.js    # Live CPU, RAM, and GPU VRAM sampling
-│   │   ├── tuner.js        # Main Tuner orchestrator class
-│   │   └── updater.js      # npm registry version check
+│   ├── cli/                # CLI binary entrypoint (index.js), router, interactive menu, and slash commands
+│   │   └── commands/       # load.js, ps.js, unload.js, engines.js, chat.js, mcp.js, presets.js, serve.js, servers.js, settings.js, help.js
+│   ├── core/               # Hardware detection, GGUF parser, VRAM estimator, benchmark runner, presets, settings, and API client
+│   │   ├── engines/        # LM Studio and Ollama adapters plus Ollama service configuration
+│   │   └── mcp/            # Multi-agent MCP registry plus JSON and TOML config adapters
 │   ├── i18n/               # English (en.js) and Spanish (es.js) catalogs
-│   ├── platform/           # Service auth (ollama-authorize.js), login autostart (server-autostart.js), and shared hosting (shared-server.js)
-│   └── web/                # Embedded HTTP + SSE server (server.js) and static Desktop/Web UI (public/app.js, navigation.js, engine-management.js)
-├── electron/               # Desktop launcher (launch.js) and Electron main process
-├── scripts/                # Local utility and evaluation helper scripts
+│   ├── platform/           # Service authorization, login autostart, and shared server lifecycle
+│   └── web/                # Embedded HTTP + SSE server (server.js) and Desktop/Web UI assets (public/)
+├── electron/               # Desktop launcher (launch.js), Electron main/preload scripts, and app icons
+├── scripts/                # Local utility scripts (ask_local_llm.py, configure_ollama_models.sh)
 ├── test/                   # Node.js built-in test suite (test/*.test.js)
-└── docs/                   # Design specs, user stories, and hardware evaluation reports
+└── docs/                   # User guide, server autostart guides, release notes, user stories, and eval reports
 ```
 
 ### Configuration & Preset Paths
@@ -324,6 +335,14 @@ By default, settings (`settings.json`), server config (`server.json`), and prese
 
 ---
 
+## Documentation
+
+- [User Guide](docs/USER_GUIDE.md) — End-to-end walkthrough of CLI, Desktop, remote computers, profiles, and troubleshooting.
+- [Server Autostart Guide](docs/server-autostart.md) ([Español](docs/server-autostart.es.md)) — Per-user login startup setup, platform behavior, and token retrieval.
+- [Release Notes (v0.6.1)](docs/releases/0.6.1.md) — Highlights from the latest release.
+
+---
+
 ## Development & Testing
 
 Clone the repository and install dependencies:
@@ -339,7 +358,10 @@ npm start
 # Launch the Electron desktop application
 npm run desktop
 
-# Run the automated Node.js test suite (542 tests across 28 suites)
+# Run the local browser UI directly (defaults to http://127.0.0.1:7860)
+node src/web/server.js --open
+
+# Run the automated Node.js test suite
 npm test
 ```
 
@@ -357,6 +379,14 @@ npm test
 
 ---
 
+## Support & Contributing
+
+- **Need help or found a bug?** Open an issue on the [GitHub Issue Tracker](https://github.com/ronald32acunadev/llmtuner/issues).
+- **Maintainer**: Maintained by Ronald Daniel Acuña Arias ([@ronald32acunadev](https://github.com/ronald32acunadev)).
+- **Pull requests**: Contributions and bug reports are welcome. Please run `npm test` before opening a pull request against `main` (verified automatically by [CI](.github/workflows/ci.yml)).
+
+---
+
 ## License
 
-Released under the [MIT License](LICENSE).
+SPDX-License-Identifier: `MIT` — Copyright (c) 2026 Ronald Daniel Acuña Arias. See [LICENSE](LICENSE) for full text.
