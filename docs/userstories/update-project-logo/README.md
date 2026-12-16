@@ -1,8 +1,8 @@
 # Update Project Logo
 
 Feature: `update-project-logo`
-Status: Pending Approval
-Execution Mode: Pending user selection (`All stories` or `One at a time`)
+Status: In Progress
+Execution Mode: All stories
 
 Replace all existing LLM Tuner logo and icon assets (`electron/icon.png`, `electron/icon.ico`, `src/web/public/icon.png`, and `src/web/public/favicon.ico`) with the new logo provided by the user.
 
@@ -37,7 +37,7 @@ Replace all existing LLM Tuner logo and icon assets (`electron/icon.png`, `elect
 
 - **Statement**: As a user or developer running LLM Tuner or browsing the repository, I want all desktop, web, favicon, and README logo assets updated to the new icon, so that the project displays the updated brand consistently across every surface without breaking packaging or legibility.
 - **Dependencies**: None
-- **Status**: Pending
+- **Status**: In Progress
 - **Acceptance criteria**:
   - `US-01 / AC-01`: Given the uploaded `1024x1024` WebP logo, when `electron/icon.png` is generated, then it is a valid `512x512` 8-bit RGBA PNG showing the new rounded-square icon cleanly framed (outer black margin removed, transparent anti-aliased exterior outside the rounded square) with no clipping of the tile border or cyan emblem.
   - `US-01 / AC-02`: Given the generated `electron/icon.png`, when `src/web/public/icon.png` is updated, then it is byte-for-byte identical to `electron/icon.png` (matching SHA-256 digest).
