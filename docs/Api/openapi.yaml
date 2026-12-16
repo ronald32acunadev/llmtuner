@@ -1,0 +1,1182 @@
+openapi: 3.0.3
+info:
+  title: LLM Tuner API
+  version: 0.6.1
+  description: >
+    HTTP & Server-Sent Events (SSE) API exposed by LLM Tuner (`src/web/server.js`).
+    Loopback requests without `--token` require no authentication; servers started with
+    `--token` or `--server` require `Authorization: Bearer <token>`.
+servers:
+  - url: http://127.0.0.1:7860
+    description: Local LLM Tuner server (default)
+security:
+  - {}
+  - bearerAuth: []
+tags:
+  - name: System, Settings & i18n
+  - name: Models, Planning & Tuning
+  - name: Engine Management
+  - name: Engine Installation
+  - name: Jobs & Streaming (SSE)
+  - name: MCP Integration
+
+paths:
+  /api/state:
+    get:
+      tags: [System, Settings & i18n]
+      operationId: getState
+      summary: Detect hardware, engines, recommendation, and busy status
+      responses:
+        '200':
+          description: Hardware and engine state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+
+  /api/settings:
+    get:
+      tags: [System, Settings & i18n]
+      operationId: getSettings
+      summary: Read persisted settings and supported options
+      responses:
+        '200':
+          description: Current settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [System, Settings & i18n]
+      operationId: updateSettings
+      summary: Update one or more persisted settings fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsPatch'
+      responses:
+        '200':
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/update:
+    get:
+      tags: [System, Settings & i18n]
+      operationId: checkUpdate
+      summary: Check npm registry for a newer version (24h cached)
+      responses:
+        '200':
+          description: Update check result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/i18n/{lang}:
+    get:
+      tags: [System, Settings & i18n]
+      operationId: getI18nMessages
+      summary: Get full translation catalog for a supported locale
+      parameters:
+        - name: lang
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Locale'
+      responses:
+        '200':
+          description: Translation messages
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [lang, messages]
+                properties:
+                  lang:
+                    $ref: '#/components/schemas/Locale'
+                  messages:
+                    type: object
+                    additionalProperties:
+                      type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/models:
+    get:
+      tags: [Models, Planning & Tuning]
+      operationId: listModels
+      summary: List installed models for an engine
+      parameters:
+        - name: engine
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/EngineId'
+      responses:
+        '200':
+          description: Installed models
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [models]
+                properties:
+                  models:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ModelSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/models/download:
+    post:
+      tags: [Models, Planning & Tuning]
+      operationId: downloadModel
+      summary: Start an async model download job (local-only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [engine, name]
+              properties:
+                engine:
+                  $ref: '#/components/schemas/EngineId'
+                name:
+                  type: string
+                  maxLength: 256
+                  pattern: '^[A-Za-z0-9][A-Za-z0-9._:/@+-]*$'
+      responses:
+        '200':
+          description: Download job started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobIdResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/plan:
+    post:
+      tags: [Models, Planning & Tuning]
+      operationId: planTuning
+      summary: Estimate tuning candidates, max context, and profile previews
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [engine, model]
+              properties:
+                engine:
+                  $ref: '#/components/schemas/EngineId'
+                model:
+                  type: string
+                ctx:
+                  type: integer
+                  default: 8192
+      responses:
+        '200':
+          description: Plan result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/presets:
+    get:
+      tags: [Models, Planning & Tuning]
+      operationId: listPresets
+      summary: List saved tuning presets
+      parameters:
+        - name: engine
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EngineId'
+        - name: model
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Saved presets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [presets]
+                properties:
+                  presets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PresetSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/load:
+    post:
+      tags: [Models, Planning & Tuning]
+      operationId: tuneAndLoadModel
+      summary: Start an async tune/apply/load job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoadRequest'
+      responses:
+        '200':
+          description: Load job started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobIdResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/chat:
+    post:
+      tags: [Models, Planning & Tuning]
+      operationId: chatWithModel
+      summary: Send a non-streaming chat completion request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [engine, model, messages]
+              properties:
+                engine:
+                  $ref: '#/components/schemas/EngineId'
+                model:
+                  type: string
+                messages:
+                  type: array
+                  minItems: 1
+                  items:
+                    $ref: '#/components/schemas/ChatMessage'
+      responses:
+        '200':
+          description: Assistant reply
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/engines/{engineId}/status:
+    get:
+      tags: [Engine Management]
+      operationId: getEngineStatus
+      summary: Get engine installation and runtime status
+      parameters:
+        - $ref: '#/components/parameters/EngineIdPath'
+      responses:
+        '200':
+          description: Engine status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EngineStatusResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/engines/{engineId}/ps:
+    get:
+      tags: [Engine Management]
+      operationId: listRunningEngineModels
+      summary: List models currently loaded in engine memory
+      parameters:
+        - $ref: '#/components/parameters/EngineIdPath'
+      responses:
+        '200':
+          description: Loaded models
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [engine, models]
+                properties:
+                  engine:
+                    $ref: '#/components/schemas/EngineId'
+                  models:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RunningModel'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/engines/{engineId}/models:
+    get:
+      tags: [Engine Management]
+      operationId: listEngineModels
+      summary: List installed models annotated with hasPreset
+      parameters:
+        - $ref: '#/components/parameters/EngineIdPath'
+      responses:
+        '200':
+          description: Engine models
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [engine, models]
+                properties:
+                  engine:
+                    $ref: '#/components/schemas/EngineId'
+                  models:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ModelSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    delete:
+      tags: [Engine Management]
+      operationId: deleteEngineModel
+      summary: Delete a downloaded model from disk (local-only)
+      parameters:
+        - $ref: '#/components/parameters/EngineIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelNameRequest'
+      responses:
+        '200':
+          description: Deletion result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+                  deleted:
+                    type: string
+                  error:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/engines/{engineId}/load:
+    post:
+      tags: [Engine Management]
+      operationId: quickLoadEngineModel
+      summary: Quick-load a model using its saved preset (or unoptimized fallback)
+      parameters:
+        - $ref: '#/components/parameters/EngineIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelNameRequest'
+      responses:
+        '200':
+          description: Quick-load result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, unoptimized, presetUsed, loaded]
+                properties:
+                  ok:
+                    type: boolean
+                  unoptimized:
+                    type: boolean
+                  presetUsed:
+                    type: boolean
+                  loaded:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/engines/{engineId}/unload:
+    post:
+      tags: [Engine Management]
+      operationId: unloadEngineModel
+      summary: Unload a running model from engine memory
+      parameters:
+        - $ref: '#/components/parameters/EngineIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelNameRequest'
+      responses:
+        '200':
+          description: Unload result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+                  unloaded:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/engines/{engineId}/storage:
+    get:
+      tags: [Engine Management]
+      operationId: getEngineStorage
+      summary: Get configured models storage directory and editability
+      parameters:
+        - $ref: '#/components/parameters/EngineIdPath'
+      responses:
+        '200':
+          description: Storage info
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [engine, modelsDir, canEdit]
+                properties:
+                  engine:
+                    $ref: '#/components/schemas/EngineId'
+                  modelsDir:
+                    type: string
+                    nullable: true
+                  canEdit:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags: [Engine Management]
+      operationId: updateEngineStorage
+      summary: Update models storage directory (local-only)
+      parameters:
+        - $ref: '#/components/parameters/EngineIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path]
+              properties:
+                path:
+                  type: string
+                password:
+                  type: string
+                  description: Optional sudo password for Linux Ollama systemd elevation
+      responses:
+        '200':
+          description: Storage update result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, path]
+                properties:
+                  ok:
+                    type: boolean
+                  path:
+                    type: string
+                  requiresRestart:
+                    type: boolean
+                  restarted:
+                    type: boolean
+                  requiresPassword:
+                    type: boolean
+                  manualCommand:
+                    type: string
+                  warning:
+                    type: string
+                    nullable: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/install-plans:
+    get:
+      tags: [Engine Installation]
+      operationId: getInstallPlans
+      summary: List official OS/arch installation plans for an engine
+      parameters:
+        - name: engine
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/EngineId'
+      responses:
+        '200':
+          description: Available install plans
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [plans]
+                properties:
+                  plans:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/InstallPlan'
+
+  /api/install:
+    post:
+      tags: [Engine Installation]
+      operationId: runInstallPlan
+      summary: Execute an installation plan (local-only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [engine, planId]
+              properties:
+                engine:
+                  $ref: '#/components/schemas/EngineId'
+                planId:
+                  type: string
+      responses:
+        '200':
+          description: Install job started or manual sudo command returned
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/JobIdResponse'
+                  - type: object
+                    required: [manualCommand]
+                    properties:
+                      manualCommand:
+                        type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/jobs/{jobId}/events:
+    get:
+      tags: [Jobs & Streaming (SSE)]
+      operationId: streamJobEvents
+      summary: Stream live job progress as Server-Sent Events
+      parameters:
+        - $ref: '#/components/parameters/JobIdPath'
+      responses:
+        '200':
+          description: SSE stream of JSON job events until a `finished` event
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+
+  /api/jobs/{jobId}/confirm:
+    post:
+      tags: [Jobs & Streaming (SSE)]
+      operationId: confirmJobAction
+      summary: Approve or reject a pending confirm=true load gate
+      parameters:
+        - $ref: '#/components/parameters/JobIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmationId, accepted]
+              properties:
+                confirmationId:
+                  type: string
+                accepted:
+                  type: boolean
+      responses:
+        '200':
+          description: Confirmation settled
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Stale or expired confirmation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/mcp/agents:
+    get:
+      tags: [MCP Integration]
+      operationId: detectMcpAgents
+      summary: Detect supported AI coding agents and configured MCP servers
+      responses:
+        '200':
+          description: Detected agents
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [agents]
+                properties:
+                  agents:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/McpAgent'
+
+  /api/mcp/install:
+    post:
+      tags: [MCP Integration]
+      operationId: installMcpServer
+      summary: Install or update an MCP server entry across agent configs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [engineId, customName]
+              properties:
+                engineId:
+                  $ref: '#/components/schemas/EngineId'
+                customName:
+                  type: string
+                agentIds:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/AgentId'
+                host:
+                  type: string
+                apiKey:
+                  type: string
+      responses:
+        '200':
+          description: Installation summary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, updated, errors]
+                properties:
+                  success:
+                    type: boolean
+                  updated:
+                    type: array
+                    items:
+                      type: string
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        agentId:
+                          type: string
+                        error:
+                          type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Required when server runs with `--token` or in remote `--server` mode.
+
+  parameters:
+    EngineIdPath:
+      name: engineId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/EngineId'
+    JobIdPath:
+      name: jobId
+      in: path
+      required: true
+      schema:
+        type: string
+
+  responses:
+    BadRequest:
+      description: Domain validation error (`TunerError`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Missing or invalid Bearer token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Local-only endpoint blocked remotely or forbidden origin
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    BadGateway:
+      description: Active remote server unreachable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    EngineId:
+      type: string
+      enum: [ollama, lmstudio]
+    Profile:
+      type: string
+      enum: [speed, balanced, quality]
+    Theme:
+      type: string
+      enum: [system, light, dark]
+    Locale:
+      type: string
+      enum: [en, es]
+    AgentId:
+      type: string
+      enum: [claude-desktop, claude-code, opencode, antigravity, vscode, chatgpt]
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        params:
+          type: object
+          additionalProperties: true
+
+    JobIdResponse:
+      type: object
+      required: [jobId]
+      properties:
+        jobId:
+          type: string
+          format: uuid
+
+    ModelNameRequest:
+      type: object
+      required: [model]
+      properties:
+        model:
+          type: string
+
+    ServerEntry:
+      type: object
+      required: [id, name, url, token]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+        token:
+          type: string
+          nullable: true
+
+    SettingsPatch:
+      type: object
+      minProperties: 1
+      properties:
+        lang:
+          $ref: '#/components/schemas/Locale'
+        theme:
+          $ref: '#/components/schemas/Theme'
+        profile:
+          $ref: '#/components/schemas/Profile'
+        servers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServerEntry'
+        activeServerId:
+          type: string
+
+    SettingsResponse:
+      type: object
+      required: [lang, theme, profile, servers, activeServerId, locales, themes, profiles]
+      properties:
+        lang:
+          $ref: '#/components/schemas/Locale'
+        theme:
+          $ref: '#/components/schemas/Theme'
+        profile:
+          allOf:
+            - $ref: '#/components/schemas/Profile'
+          nullable: true
+        servers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServerEntry'
+        activeServerId:
+          type: string
+        locales:
+          type: array
+          items:
+            $ref: '#/components/schemas/Locale'
+        themes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Theme'
+        profiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Profile'
+
+    UpdateResponse:
+      type: object
+      required: [updateAvailable, currentVersion, latestVersion, cached]
+      properties:
+        updateAvailable:
+          type: boolean
+        currentVersion:
+          type: string
+        latestVersion:
+          type: string
+          nullable: true
+        cached:
+          type: boolean
+
+    StateResponse:
+      type: object
+      required: [hw, engines, recommended, reasonCode, reasonParams, busy]
+      properties:
+        hw:
+          type: object
+          additionalProperties: true
+        engines:
+          type: array
+          items:
+            type: object
+            required: [id, name, detection]
+            properties:
+              id:
+                $ref: '#/components/schemas/EngineId'
+              name:
+                type: string
+              detection:
+                type: object
+                additionalProperties: true
+        recommended:
+          allOf:
+            - $ref: '#/components/schemas/EngineId'
+          nullable: true
+        reasonCode:
+          type: string
+        reasonParams:
+          type: object
+          additionalProperties: true
+        busy:
+          type: boolean
+
+    ModelSummary:
+      type: object
+      required: [key, name]
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        sizeBytes:
+          type: integer
+        arch:
+          type: string
+          nullable: true
+        quant:
+          type: string
+          nullable: true
+        maxContext:
+          type: integer
+          nullable: true
+        moe:
+          type: boolean
+        hasPreset:
+          type: boolean
+
+    RunningModel:
+      type: object
+      required: [name, model]
+      properties:
+        name:
+          type: string
+        model:
+          type: string
+        sizeBytes:
+          type: integer
+          nullable: true
+        sizeVram:
+          type: integer
+          nullable: true
+        digest:
+          type: string
+          nullable: true
+        arch:
+          type: string
+          nullable: true
+        quant:
+          type: string
+          nullable: true
+        loadedContextLength:
+          type: integer
+          nullable: true
+        expiresAt:
+          type: string
+          nullable: true
+        details:
+          type: object
+          additionalProperties: true
+
+    SlimCandidate:
+      type: object
+      properties:
+        id:
+          type: string
+        ctx:
+          type: integer
+        kvType:
+          type: string
+        gpuLayers:
+          type: integer
+        totalLayers:
+          type: integer
+        fullOffload:
+          type: boolean
+        cpuMoeLayers:
+          type: integer
+        gpuOrder:
+          type: array
+          items:
+            type: integer
+        threads:
+          type: integer
+        flashAttn:
+          type: boolean
+        kvBytes:
+          type: integer
+        layersPerGpu:
+          type: array
+          items:
+            type: integer
+
+    PlanResponse:
+      type: object
+      required: [meta, maxContext, candidates, profiles]
+      properties:
+        meta:
+          type: object
+          additionalProperties: true
+        maxContext:
+          type: object
+          additionalProperties:
+            type: integer
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlimCandidate'
+        profiles:
+          type: object
+          nullable: true
+          additionalProperties: true
+
+    PresetSummary:
+      type: object
+      required: [file, engine, model, ctx, profile, fingerprint, kvType, fullOffload]
+      properties:
+        file:
+          type: string
+        engine:
+          $ref: '#/components/schemas/EngineId'
+        model:
+          type: string
+        ctx:
+          type: integer
+        profile:
+          $ref: '#/components/schemas/Profile'
+        variant:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        fingerprint:
+          type: string
+        kvType:
+          type: string
+        fullOffload:
+          type: boolean
+        shortTps:
+          type: number
+        deepTps:
+          type: number
+
+    LoadRequest:
+      type: object
+      required: [engine, model, ctx]
+      properties:
+        engine:
+          $ref: '#/components/schemas/EngineId'
+        model:
+          type: string
+        ctx:
+          type: integer
+        force:
+          type: boolean
+          default: false
+        candidates:
+          type: integer
+          minimum: 1
+          default: 3
+        profile:
+          $ref: '#/components/schemas/Profile'
+        dryRun:
+          type: boolean
+          default: false
+        confirm:
+          type: boolean
+          default: false
+
+    ChatMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [system, user, assistant, tool]
+        content:
+          type: string
+
+    EngineStatusResponse:
+      type: object
+      required: [engine, name, installed, running, version, apiUrl, modelsDir, systemd, bin]
+      properties:
+        engine:
+          $ref: '#/components/schemas/EngineId'
+        name:
+          type: string
+        installed:
+          type: boolean
+        running:
+          type: boolean
+        version:
+          type: string
+          nullable: true
+        apiUrl:
+          type: string
+          nullable: true
+        modelsDir:
+          type: string
+          nullable: true
+        systemd:
+          type: boolean
+        bin:
+          type: string
+          nullable: true
+
+    InstallPlan:
+      type: object
+      required: [id, labelCode]
+      properties:
+        id:
+          type: string
+        labelCode:
+          type: string
+        shell:
+          type: string
+        cmd:
+          type: string
+        args:
+          type: array
+          items:
+            type: string
+        url:
+          type: string
+        needsSudo:
+          type: boolean
+        manual:
+          type: boolean
+
+    McpAgent:
+      type: object
+      required: [id, name, format, configPath, detected, configuredServers]
+      properties:
+        id:
+          $ref: '#/components/schemas/AgentId'
+        name:
+          type: string
+        format:
+          type: string
+          enum: [json, toml]
+        configPath:
+          type: string
+        detected:
+          type: boolean
+        configuredServers:
+          type: array
+          items:
+            type: string
