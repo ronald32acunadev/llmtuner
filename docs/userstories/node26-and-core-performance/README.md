@@ -72,14 +72,14 @@ Add official CI coverage and documentation for Node.js 24 and 26 LTS while keepi
 
 - **Statement**: As a user starting the CLI, desktop dashboard, or loading a model with `speed`/`quality` profiles, I want hardware/engine detection and variant loading to avoid redundant OS probes and run independent I/O in parallel, so that startup and tuning flows respond faster without changing recommendations or presets.
 - **Dependencies**: US-02 (benefits from cached `modelMetaFromFile`)
-- **Status**: In progress
+- **Status**: Complete
 - **Acceptance criteria**:
   - `US-03 / AC-01`: Given a machine where `nvidiaGpus()`, `amdGpus()`, or `appleGpu()` returns at least one GPU, when `detectHardware()` runs, then `si.graphics()` is NOT invoked; when all three return empty, `si.graphics()` IS invoked as the fallback and returns the generic GPU list.
   - `US-03 / AC-02`: Given repeated calls to `which(name, extra)` with an unchanged `PATH`, when a binary was found, then subsequent lookups return the cached path without re-scanning `PATH`; when `PATH` changes or cache is cleared, `which()` re-evaluates against the filesystem.
   - `US-03 / AC-03`: Given `detectEngines(hw)`, `Tuner.create(engineId)`, and `Tuner.variants(key)`, when multiple engines or variants are queried, then independent async operations execute concurrently via `Promise.all` while preserving deterministic output order and existing error handling.
   - `US-03 / AC-04`: Given `Tuner.load(key, ctx, { profile: 'speed' | 'quality' })` on a preset miss, when `load()` frees VRAM before `profileTarget()` and then invokes `run()`, then `engine.prepare()` and `detectHardware()` are called once for that transition rather than duplicated back-to-back inside `run()`.
 - **Verification method**: Committed automated tests in `test/performance-core.test.js` (and regression run of `test/tuner.test.js`, `test/engines.test.js`, `test/core.test.js`, and full `npm test`) using injected fakes to count `si.graphics()`, `fs.access`, `prepare()`, and `detectHardware()` invocations and verify concurrency/ordering.
-- **Observed results**: Pending
+- **Observed results**: Passed (RED observed on missing `clearWhichCache`; GREEN verified with `test/performance-core.test.js`, `test/tuner.test.js`, `test/engines.test.js`, `test/core.test.js` 59/59 passing and full `npm test` 550/550 passing in 4.4s on Node `26.15.1`).
 
 ---
 
@@ -87,7 +87,7 @@ Add official CI coverage and documentation for Node.js 24 and 26 LTS while keepi
 
 - **Statement**: As a user running a tune/load job on an NVIDIA host, I want telemetry and benchmark VRAM sampling to share GPU queries and `llama-server` readiness polling to detect ready servers sooner, so that background `nvidia-smi` overhead drops and candidate load wait time decreases.
 - **Dependencies**: US-03 (uses cached `which()` lookup)
-- **Status**: Pending
+- **Status**: In progress
 - **Acceptance criteria**:
   - `US-04 / AC-01`: Given concurrent `startTelemetrySampler` and `startVramSampler` (or overlapping `nvidiaGpus()` calls within a short coalescing window), when both poll simultaneously, then in-flight and fresh-window GPU queries are coalesced into a single `nvidia-smi` invocation rather than running duplicate subprocesses back-to-back.
   - `US-04 / AC-02`: Given `runLlamaServerBenchmark` waiting for `http://127.0.0.1:<port>/health`, when the server starts up, then readiness polling uses progressive backoff starting below 500 ms (e.g., `50 → 100 → 250 → 500 ms` capped at `500 ms`) while preserving the overall timeout budget, OOM detection, and benchmark output shape.
@@ -124,11 +124,11 @@ Add official CI coverage and documentation for Node.js 24 and 26 LTS while keepi
 | `US-02 / AC-02` | `test/gguf.test.js`: fast skip of large numeric & string arrays (e.g., 200k entries) preserving exact post-array KV & tensor positions | Passed (`test/gguf.test.js` AC-02: 200k float32 + 50k string skipped in 14ms) |
 | `US-02 / AC-03` | `test/gguf.test.js`: malformed/truncated headers and oversized array/string/tensor counts reject promptly without OOM | Passed (`test/gguf.test.js` AC-03: all 8 malformed cases rejected in 2.7ms) |
 | `US-02 / AC-04` | `test/gguf.test.js`: `modelMetaFromFile` caches by `(path, size, mtimeMs)` and invalidates on file modification | Passed (`test/gguf.test.js` AC-04: cache hit, mtime/size invalidation & clear verified; full `npm test` 546/546 passed) |
-| `US-03 / AC-01` | `test/performance-core.test.js`: `detectHardware` skips `si.graphics()` when NVIDIA/AMD/Apple GPU exists and calls it as fallback when none do | Pending |
-| `US-03 / AC-02` | `test/performance-core.test.js`: `which()` caches hits per `PATH` and invalidates when `PATH` changes | Pending |
-| `US-03 / AC-03` | `test/performance-core.test.js`: `detectEngines`, `Tuner.create`, and `Tuner.variants` run concurrently while preserving deterministic order | Pending |
-| `US-03 / AC-04` | `test/performance-core.test.js`: `Tuner.load` with `speed`/`quality` calls `prepare()` / `detectHardware()` once (no back-to-back double `freeVram`) | Pending |
-| Regression: `Tuner` events & presets | `test/tuner.test.js`, `test/presets.test.js`, `test/profiles.test.js` via `npm test` | Pending |
+| `US-03 / AC-01` | `test/performance-core.test.js`: `detectHardware` skips `si.graphics()` when NVIDIA/AMD/Apple GPU exists and calls it as fallback when none do | Passed (`test/performance-core.test.js` AC-01) |
+| `US-03 / AC-02` | `test/performance-core.test.js`: `which()` caches hits per `PATH` and invalidates when `PATH` changes | Passed (`test/performance-core.test.js` AC-02) |
+| `US-03 / AC-03` | `test/performance-core.test.js`: `detectEngines`, `Tuner.create`, and `Tuner.variants` run concurrently while preserving deterministic order | Passed (`test/performance-core.test.js` AC-03) |
+| `US-03 / AC-04` | `test/performance-core.test.js`: `Tuner.load` with `speed`/`quality` calls `prepare()` / `detectHardware()` once (no back-to-back double `freeVram`) | Passed (`test/performance-core.test.js` AC-04) |
+| Regression: `Tuner` events & presets | `test/tuner.test.js`, `test/presets.test.js`, `test/profiles.test.js` via `npm test` | Passed (full `npm test`: 550/550 passed in 4.4s) |
 | `US-04 / AC-01` | `test/telemetry.test.js`: concurrent GPU polling coalesces in-flight / short-window `nvidiaGpus()` calls | Pending |
 | `US-04 / AC-02` | `test/llama-server-poll.test.js`: progressive health backoff intervals (`50 -> 100 -> 250 -> 500 ms`), fast ready detection, and OOM handling | Pending |
 | `US-04 / AC-03` | `test/telemetry.test.js` & `test/llama-server-poll.test.js`: clean timer/process teardown and existing suite pass | Pending |

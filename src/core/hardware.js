@@ -107,14 +107,26 @@ function genericGpus(controllers) {
  * Snapshot of the machine: CPU, RAM and GPUs (with free VRAM and PCIe link).
  * GPUs are sorted by suggested priority: fastest link / no display first.
  */
-export async function detectHardware() {
-  const [cpu, mem, osInfo, graphics] = await Promise.all([si.cpu(), si.mem(), si.osInfo(), si.graphics().catch(() => ({ controllers: [] }))]);
+export async function detectHardware(deps = {}) {
+  const {
+    siCpu = () => si.cpu(),
+    siMem = () => si.mem(),
+    siOsInfo = () => si.osInfo(),
+    siGraphics = () => si.graphics(),
+    getNvidia = nvidiaGpus,
+    getAmd = amdGpus,
+    getApple = appleGpu,
+  } = deps;
+  const [cpu, mem, osInfo, nvidia] = await Promise.all([siCpu(), siMem(), siOsInfo(), getNvidia()]);
   const cpuBrand = `${cpu.manufacturer} ${cpu.brand}`.trim();
 
-  let gpus = await nvidiaGpus();
-  if (!gpus.length) gpus = await amdGpus();
-  if (!gpus.length) gpus = await appleGpu(cpuBrand, mem.total);
-  if (!gpus.length) gpus = genericGpus(graphics.controllers || []);
+  let gpus = nvidia;
+  if (!gpus.length) gpus = await getAmd();
+  if (!gpus.length) gpus = await getApple(cpuBrand, mem.total);
+  if (!gpus.length) {
+    const graphics = await siGraphics().catch(() => ({ controllers: [] }));
+    gpus = genericGpus(graphics.controllers || []);
+  }
 
   return {
     os: { platform: PLATFORM, distro: osInfo.distro, release: osInfo.release, arch: os.arch() },

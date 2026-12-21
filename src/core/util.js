@@ -18,15 +18,32 @@ export function run(cmd, args = [], opts = {}) {
   });
 }
 
+const whichCache = new Map();
+const MAX_WHICH_CACHE = 128;
+
+export function clearWhichCache() {
+  whichCache.clear();
+}
+
+function cacheWhichHit(cacheKey, foundPath) {
+  if (whichCache.size >= MAX_WHICH_CACHE) {
+    whichCache.delete(whichCache.keys().next().value);
+  }
+  whichCache.set(cacheKey, foundPath);
+  return foundPath;
+}
+
 /** Locate an executable on PATH (plus extra candidate paths). */
 export async function which(name, extra = []) {
+  const cacheKey = `${process.env.PATH || ''}\0${name}\0${extra.join('\0')}`;
+  if (whichCache.has(cacheKey)) return whichCache.get(cacheKey);
   const exts = PLATFORM === 'win32' ? ['.exe', '.cmd', '.bat', ''] : [''];
   const dirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
-  for (const c of extra) if (await exists(c)) return c;
+  for (const c of extra) if (await exists(c)) return cacheWhichHit(cacheKey, c);
   for (const d of dirs) {
     for (const e of exts) {
       const p = path.join(d, name + e);
-      if (await exists(p)) return p;
+      if (await exists(p)) return cacheWhichHit(cacheKey, p);
     }
   }
   return null;
