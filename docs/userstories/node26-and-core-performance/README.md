@@ -42,14 +42,14 @@ Add official CI coverage and documentation for Node.js 24 and 26 LTS while keepi
 
 - **Statement**: As a contributor or user installing `llm-tuner` on Node.js 24 or 26 LTS, I want CI and project documentation to verify and state support for both LTS lines without breaking Electron 44 compatibility, so that upgrades to Node 26 are continuously tested and safe.
 - **Dependencies**: None
-- **Status**: In progress
+- **Status**: Complete
 - **Acceptance criteria**:
   - `US-01 / AC-01`: Given `.github/workflows/ci.yml`, when a push or pull request targets `main`, then the `test` job defines a strategy matrix covering Node.js `24` and `26` (`fail-fast: false`), running `npm ci` and `npm test` on each version.
   - `US-01 / AC-02`: Given `package.json` and `package-lock.json`, when inspecting `engines.node`, then the minimum remains `">=24"` so Node 24 LTS and Electron 44 remain supported.
   - `US-01 / AC-03`: Given `README.md`, `README.es.md`, `AGENTS.md`, `CLAUDE.md`, and `docs/USER_GUIDE.md`, when reading Node.js version and CI notes, then all five documents accurately reflect Node.js `>=24` with CI verification on Node 24 and 26 LTS, and `CLAUDE.md` explicitly records that shared code must remain Node 24-compatible while Electron 44 bundles Node 24.
   - `US-01 / AC-04`: Given a dependency-installed workspace running on local Node `26.15.1`, when executing `npm ci`, `node --trace-deprecation --test test/*.test.js`, and `npm pack --dry-run`, then all tests pass with 0 failures, no deprecation warnings originating from `src/` or `electron/`, and a clean npm package file list.
 - **Verification method**: Config/docs-only story (no application source edits). Structural inspection of `.github/workflows/ci.yml`, `package.json`, `package-lock.json`, and all 5 docs; full local execution of `npm ci`, `node --trace-deprecation --test test/*.test.js`, and `npm pack --dry-run` on Node `26.15.1`.
-- **Observed results**: Pending
+- **Observed results**: Passed (`.github/workflows/ci.yml` matrix `[24, 26]` with `fail-fast: false`; `package.json` & `package-lock.json` kept at `>=24`; all 5 docs updated; `npm ci` + `node --trace-deprecation --test test/*.test.js` on Node `26.15.1`: 542 passed, 0 failed, 0 deprecation warnings; `npm pack --dry-run`: 77 files clean).
 
 ---
 
@@ -57,7 +57,7 @@ Add official CI coverage and documentation for Node.js 24 and 26 LTS while keepi
 
 - **Statement**: As a user loading or inspecting GGUF models with large vocabularies or multiple variants, I want GGUF metadata parsing to skip unneeded arrays without per-element Promise/UTF-8 overhead, cache unchanged file metadata, and reject corrupt headers safely, so that model inspection is significantly faster and immune to malformed-file hangs.
 - **Dependencies**: None
-- **Status**: Pending
+- **Status**: In progress
 - **Acceptance criteria**:
   - `US-02 / AC-01`: Given a valid GGUF file containing scalar metadata, kept small arrays (`<= 4096`), and large skipped arrays (`> 4096`, both fixed-width numeric types and `STRING` arrays such as tokenizer vocab, including arrays crossing the 4 MiB buffer boundary), when `readGguf(file)` and `summarizeGguf()` run, then the returned metadata and tensor summaries match the exact existing contract (`version`, `kv`, `tensors`, `fileBytes`, `vocab`, `layerBytes`, `bitsPerWeight`, etc.).
   - `US-02 / AC-02`: Given a GGUF file containing a large skipped fixed-width array or skipped string array (e.g., 200,000 entries), when `readGguf(file)` parses it, then fixed-width arrays advance the reader position by `n * elementSize` directly without per-element value decoding and skipped strings advance past UTF-8 bytes without allocating decoded JS strings.
@@ -116,10 +116,10 @@ Add official CI coverage and documentation for Node.js 24 and 26 LTS while keepi
 
 | Story / criterion or change-related regression risk | Test file and test name, or reproducible manual procedure | Observed result and evidence |
 | --- | --- | --- |
-| `US-01 / AC-01` | Inspect `.github/workflows/ci.yml` for `strategy.matrix.node-version: [24, 26]` and `fail-fast: false` | Pending |
-| `US-01 / AC-02` | Inspect `package.json` and `package-lock.json` `engines.node === ">=24"` | Pending |
-| `US-01 / AC-03` | Inspect `README.md`, `README.es.md`, `AGENTS.md`, `CLAUDE.md`, `docs/USER_GUIDE.md` for synchronized Node 24/26 CI & Electron 44 runtime note | Pending |
-| `US-01 / AC-04` | Run `npm ci`, `node --trace-deprecation --test test/*.test.js`, and `npm pack --dry-run` on Node `26.15.1` | Pending |
+| `US-01 / AC-01` | Inspect `.github/workflows/ci.yml` for `strategy.matrix.node-version: [24, 26]` and `fail-fast: false` | Passed (`node-version: [24, 26]`, `fail-fast: false` configured in `.github/workflows/ci.yml`) |
+| `US-01 / AC-02` | Inspect `package.json` and `package-lock.json` `engines.node === ">=24"` | Passed (both keep `"node": ">=24"`) |
+| `US-01 / AC-03` | Inspect `README.md`, `README.es.md`, `AGENTS.md`, `CLAUDE.md`, `docs/USER_GUIDE.md` for synchronized Node 24/26 CI & Electron 44 runtime note | Passed (all 5 files updated; `CLAUDE.md` documents Electron 44 embedded Node 24 constraint) |
+| `US-01 / AC-04` | Run `npm ci`, `node --trace-deprecation --test test/*.test.js`, and `npm pack --dry-run` on Node `26.15.1` | Passed (`npm ci`: 0 vulnerabilities; Node `v26.15.1`: 542 passed, 0 failed, 0 skipped, 0 deprecation warnings; `npm pack --dry-run`: 77 files clean) |
 | `US-02 / AC-01` | `test/gguf.test.js`: valid GGUF parsing with scalar KV, small arrays, and >4 MiB boundary-crossing skipped arrays + `test/core.test.js` existing GGUF tests | Pending |
 | `US-02 / AC-02` | `test/gguf.test.js`: fast skip of large numeric & string arrays (e.g., 200k entries) preserving exact post-array KV & tensor positions | Pending |
 | `US-02 / AC-03` | `test/gguf.test.js`: malformed/truncated headers and oversized array/string/tensor counts reject promptly without OOM | Pending |

@@ -70,7 +70,7 @@ Las decisiones sin pérdida (orden de GPUs, ubicación de capas, hilos de CPU) s
 
 ### Requisitos
 
-- **Node.js 24 o superior** (`engines.node: ">=24"`)
+- **Node.js 24 o superior** (`engines.node: ">=24"`, verificado en CI en Node 24 y 26 LTS)
 - **LM Studio** u **Ollama** instalado en el equipo que ejecutará la inferencia (LLM Tuner también puede guiar la instalación local si no hay ningún motor instalado)
 - Entorno **Electron** operativo para la aplicación de escritorio (se descarga automáticamente en la primera ejecución de `llm-tuner-desktop` cuando falta)
 
@@ -267,7 +267,7 @@ LLM Tuner guarda las preferencias (`settings.json`), la configuración del servi
 
 ## Desarrollo y pruebas
 
-LLM Tuner utiliza módulos ES puros en Node.js 24+ sin paso de compilación. Las pruebas emplean `node:test` y `node:assert/strict` con motores y hardware simulados para ejecutarse sin GPU ni servidor de modelos activo.
+LLM Tuner utiliza módulos ES puros en Node.js 24+ (verificado en Node 24 y 26 LTS) sin paso de compilación. Las pruebas emplean `node:test` y `node:assert/strict` con motores y hardware simulados para ejecutarse sin GPU ni servidor de modelos activo.
 
 ```bash
 # Instalar dependencias exactas del lockfile

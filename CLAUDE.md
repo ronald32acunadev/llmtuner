@@ -10,7 +10,7 @@ End-user docs: `docs/USER_GUIDE.md`, `docs/server-autostart.md` (+ `.es.md`). Fe
 
 ## Commands
 
-Node >= 24, ESM (`"type": "module"`). No build step, no linter, no web framework (vanilla JS UI).
+Node >= 24 (tested on Node 24 and 26 LTS), ESM (`"type": "module"`). No build step, no linter, no web framework (vanilla JS UI).
 
 ```bash
 npm start                    # CLI wizard (src/cli/index.js)
@@ -25,7 +25,7 @@ node src/cli/index.js --engine lmstudio --model <key> --ctx 16384 --yes   # non-
 node src/cli/index.js serve [--host 0.0.0.0] [--port 7860] [--token <t>]  # daemon mode
 ```
 
-Distributed via npm only (`llm-tuner`, bins `llm-tuner` and `llm-tuner-desktop`). A push to the `release` branch publishes (`.github/workflows/release.yml`). CI runs `npm ci && npm test` on Node 24 for pushes and PRs to `main`.
+Distributed via npm only (`llm-tuner`, bins `llm-tuner` and `llm-tuner-desktop`). A push to the `release` branch publishes (`.github/workflows/release.yml`). CI runs `npm ci && npm test` on Node 24 and 26 LTS for pushes and PRs to `main`.
 
 ## Project rules
 
@@ -62,4 +62,5 @@ Distributed via npm only (`llm-tuner`, bins `llm-tuner` and `llm-tuner-desktop`)
 ## Gotchas
 
 - Electron 44 has no install script: `npm install` leaves `node_modules/electron/dist` without the binary; the first `npm run desktop` downloads it. If that fails, extract `~/.cache/electron/*/electron-*.zip` into `node_modules/electron/dist` and create `node_modules/electron/path.txt` containing `electron`.
+- Electron 44 bundles Node.js 24: shared code loaded by `electron/main.js` (`src/core/`, `src/web/server.js`, `src/platform/`, `electron/`) must remain compatible with Node 24 (avoid Node 26-only runtime APIs) until Electron is upgraded to a release bundling Node 26.
 - `electron/launch.js` disables the Chromium sandbox only when `chrome-sandbox` lacks root setuid.

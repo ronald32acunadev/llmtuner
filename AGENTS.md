@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-LLM Tuner benchmarks local model configurations for Ollama and LM Studio. Use Node.js 24 or newer, and run commands from the repository root.
+LLM Tuner benchmarks local model configurations for Ollama and LM Studio. Use Node.js 24 or newer (CI tests Node 24 and 26 LTS), and run commands from the repository root.
 
 ## Build, Test, and Run
 
