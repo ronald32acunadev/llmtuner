@@ -84,16 +84,59 @@ function errorBody(e) {
 const jobs = new Map();
 // Which saved server owns a proxied job, frozen when the job is created.
 const jobTargets = new Map();
+const MAX_FINISHED_JOBS = 100;
+const MAX_JOB_TARGETS = 100;
+
+function pruneFinishedJobs(maxFinished = MAX_FINISHED_JOBS) {
+  let finishedCount = 0;
+  for (const job of jobs.values()) {
+    if (job.done) finishedCount++;
+  }
+  if (finishedCount <= maxFinished) return;
+  let toDrop = finishedCount - maxFinished;
+  for (const [id, job] of jobs) {
+    if (toDrop <= 0) break;
+    if (job.done) {
+      jobs.delete(id);
+      jobTargets.delete(id);
+      toDrop--;
+    }
+  }
+}
+
+function recordJobTarget(jobId, target, maxTargets = MAX_JOB_TARGETS) {
+  if (jobTargets.has(jobId)) jobTargets.delete(jobId);
+  jobTargets.set(jobId, target);
+  while (jobTargets.size > maxTargets) {
+    jobTargets.delete(jobTargets.keys().next().value);
+  }
+}
+
 function createJob() {
   const job = { id: randomUUID(), events: [], listeners: new Set(), done: false };
   job.emit = (event) => {
     job.events.push(event);
     for (const l of job.listeners) l(event);
   };
-  job.finish = (event) => { job.emit({ type: 'finished', ...event }); job.done = true; };
+  job.finish = (event) => {
+    job.emit({ type: 'finished', ...event });
+    job.done = true;
+    job.listeners.clear();
+    pruneFinishedJobs();
+  };
   jobs.set(job.id, job);
   return job;
 }
+
+export const jobStore = {
+  jobs,
+  jobTargets,
+  createJob,
+  pruneFinishedJobs,
+  recordJobTarget,
+  MAX_FINISHED_JOBS,
+  MAX_JOB_TARGETS,
+};
 
 let busy = false;
 
@@ -406,7 +449,7 @@ async function handler(req, res, options = {}) {
       const PROXIED_PATHS = ['/api/state', '/api/models', '/api/plan', '/api/presets', '/api/load', '/api/chat'];
       const isEngineProxied = /^\/api\/engines\/[\w-]+\/(status|ps|unload|models|load)$/.test(url.pathname);
       if (PROXIED_PATHS.includes(url.pathname) || isEngineProxied) {
-        const onJson = url.pathname === '/api/load' ? (data) => { if (data?.jobId) jobTargets.set(data.jobId, activeRemote); } : undefined;
+        const onJson = url.pathname === '/api/load' ? (data) => { if (data?.jobId) recordJobTarget(data.jobId, activeRemote); } : undefined;
         return await proxyToRemote(activeRemote, req, url, res, { onJson });
       }
     }

@@ -1,7 +1,7 @@
 # Node.js 24/26 Support and Core Performance Improvements
 
 Feature: `node26-and-core-performance`
-Status: In progress
+Status: Complete (US-01 through US-05 Verified)
 Execution Mode: All stories
 
 Add official CI coverage and documentation for Node.js 24 and 26 LTS while keeping `engines.node` at `>=24`, optimize pure-Node.js hot paths in `src/core/` and `src/web/server.js`, and strengthen automated pure-Node test coverage (fuzz/malformed-GGUF safety, estimator property invariants, OpenAPI contract checks, and HTTP/SSE load & retention checks) with zero additional runtime dependencies or external languages.
@@ -101,14 +101,14 @@ Add official CI coverage and documentation for Node.js 24 and 26 LTS while keepi
 
 - **Statement**: As a developer or operator running `llm-tuner serve` long-term and evolving the API/estimator, I want finished job records evicted safely and automated pure-Node tests covering HTTP/SSE concurrency, estimator mathematical invariants, and OpenAPI contract compliance, so that regressions and memory leaks are caught automatically in CI.
 - **Dependencies**: US-01
-- **Status**: In progress
+- **Status**: Complete
 - **Acceptance criteria**:
   - `US-05 / AC-01`: Given `src/web/server.js` completing many jobs over time, when completed job count exceeds the retention cap (e.g., 100 finished jobs), then the oldest completed entries are evicted from `jobs` and `jobTargets` while any in-progress (`!job.done`) job is never evicted and recent finished jobs remain queryable via `/api/jobs/:id/events`.
   - `US-05 / AC-02`: Given `test/server-stability.test.js`, when running concurrent HTTP requests and concurrent SSE clients with abrupt disconnects against `startServer()`, then all valid requests succeed without unhandled errors, disconnected SSE listeners are removed from `job.listeners`, and finished job retention stays bounded.
   - `US-05 / AC-03`: Given `test/estimator-properties.test.js`, when running seeded deterministic property-based cases across randomized single/multi-GPU, dense/MoE, SWA, and KV quant configurations, then `kvTotalBytes`, `placeLayers`, `planCandidates`, and `pickVariant` always uphold mathematical invariants (finite non-negative memory, no `NaN`, `sum(layersPerGpu) <= nLayers`, and `quality` never selects a non-full-offload candidate without explicit fallback).
   - `US-05 / AC-04`: Given `test/openapi-contract.test.js`, when validating live `startServer()` routes and key JSON responses against `docs/Api/openapi.yaml`, then every documented endpoint path/method resolves as expected (no accidental 404/method drift) and core response payloads (`GET /api/state`, `GET /api/settings`, `GET /api/i18n/en`, `GET /api/presets`, `GET /api/update`) contain all required schema fields defined in `docs/Api/openapi.yaml`.
 - **Verification method**: Committed automated tests in `test/server-stability.test.js`, `test/estimator-properties.test.js`, and `test/openapi-contract.test.js`, executed via `npm test` on Node 24/26 with zero added dependencies.
-- **Observed results**: Pending
+- **Observed results**: Passed (RED observed on missing `jobStore` export in `test/server-stability.test.js`; GREEN verified with 8/8 focused tests in 290ms, full `node --trace-deprecation --test test/*.test.js` 563/563 passing with 0 deprecation warnings on Node `26.15.1`, and `npm pack --dry-run` 77 files clean).
 
 ---
 
@@ -132,8 +132,8 @@ Add official CI coverage and documentation for Node.js 24 and 26 LTS while keepi
 | `US-04 / AC-01` | `test/telemetry.test.js`: concurrent GPU polling coalesces in-flight / short-window `nvidiaGpus()` calls | Passed (`test/telemetry.test.js` AC-01: 3 concurrent + fresh-window + dual-sampler coalesced to 1 query) |
 | `US-04 / AC-02` | `test/llama-server-poll.test.js`: progressive health backoff intervals (`50 -> 100 -> 250 -> 500 ms`), fast ready detection, and OOM handling | Passed (`test/llama-server-poll.test.js` AC-02: `[50, 100]` backoff + OOM detection verified) |
 | `US-04 / AC-03` | `test/telemetry.test.js` & `test/llama-server-poll.test.js`: clean timer/process teardown and existing suite pass | Passed (9/9 focused + full `npm test` 555/555 passed) |
-| `US-05 / AC-01` | `test/server-stability.test.js`: completed jobs beyond retention cap are evicted from `jobs`/`jobTargets` while active jobs are never evicted | Pending |
-| `US-05 / AC-02` | `test/server-stability.test.js`: concurrent HTTP + SSE load test and abrupt client disconnect listener cleanup | Pending |
-| `US-05 / AC-03` | `test/estimator-properties.test.js`: seeded property-based invariants for `kvTotalBytes`, `placeLayers`, `planCandidates`, and `pickVariant` | Pending |
-| `US-05 / AC-04` | `test/openapi-contract.test.js`: `docs/Api/openapi.yaml` route & required response field verification against live `startServer()` | Pending |
-| Regression: existing server auth, CORS, proxy, and packaging | `test/server.test.js`, `test/server-auth.test.js`, `test/active-server-proxy.test.js`, `test/package.test.js`, and `npm pack --dry-run` | Pending |
+| `US-05 / AC-01` | `test/server-stability.test.js`: completed jobs beyond retention cap are evicted from `jobs`/`jobTargets` while active jobs are never evicted | Passed (`test/server-stability.test.js` AC-01: 125 completed + 3 active -> 100 finished kept, 3 active preserved, 25 oldest evicted) |
+| `US-05 / AC-02` | `test/server-stability.test.js`: concurrent HTTP + SSE load test and abrupt client disconnect listener cleanup | Passed (`test/server-stability.test.js` AC-02: 40 concurrent HTTP 200s + 12 SSE clients with 6 abrupt aborts cleaned up cleanly) |
+| `US-05 / AC-03` | `test/estimator-properties.test.js`: seeded property-based invariants for `kvTotalBytes`, `placeLayers`, `planCandidates`, and `pickVariant` | Passed (`test/estimator-properties.test.js` AC-03: 4/4 invariant suites passing across 450 seeded scenarios) |
+| `US-05 / AC-04` | `test/openapi-contract.test.js`: `docs/Api/openapi.yaml` route & required response field verification against live `startServer()` | Passed (`test/openapi-contract.test.js` AC-04: all 25 documented operations verified + live JSON required schemas validated) |
+| Regression: existing server auth, CORS, proxy, and packaging | `test/server.test.js`, `test/server-auth.test.js`, `test/active-server-proxy.test.js`, `test/package.test.js`, and `npm pack --dry-run` | Passed (full `npm test`: 563/563 passed, 0 deprecation warnings; `npm pack --dry-run`: 77 files, 501.0 kB) |
