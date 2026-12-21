@@ -57,14 +57,14 @@ Add official CI coverage and documentation for Node.js 24 and 26 LTS while keepi
 
 - **Statement**: As a user loading or inspecting GGUF models with large vocabularies or multiple variants, I want GGUF metadata parsing to skip unneeded arrays without per-element Promise/UTF-8 overhead, cache unchanged file metadata, and reject corrupt headers safely, so that model inspection is significantly faster and immune to malformed-file hangs.
 - **Dependencies**: None
-- **Status**: In progress
+- **Status**: Complete
 - **Acceptance criteria**:
   - `US-02 / AC-01`: Given a valid GGUF file containing scalar metadata, kept small arrays (`<= 4096`), and large skipped arrays (`> 4096`, both fixed-width numeric types and `STRING` arrays such as tokenizer vocab, including arrays crossing the 4 MiB buffer boundary), when `readGguf(file)` and `summarizeGguf()` run, then the returned metadata and tensor summaries match the exact existing contract (`version`, `kv`, `tensors`, `fileBytes`, `vocab`, `layerBytes`, `bitsPerWeight`, etc.).
   - `US-02 / AC-02`: Given a GGUF file containing a large skipped fixed-width array or skipped string array (e.g., 200,000 entries), when `readGguf(file)` parses it, then fixed-width arrays advance the reader position by `n * elementSize` directly without per-element value decoding and skipped strings advance past UTF-8 bytes without allocating decoded JS strings.
   - `US-02 / AC-03`: Given a malformed or truncated GGUF file whose declared string length, array count, `nKv`, `nTensors`, or `nDims` exceeds remaining file bytes or safe bounds, when `readGguf(file)` runs, then it rejects promptly with an `Error` instead of allocating unbounded memory or spinning in an excessive loop.
   - `US-02 / AC-04`: Given repeated calls to `modelMetaFromFile(file)` for the same path, when file `size` and `mtimeMs` are unchanged, then the cached summary is returned without re-reading the file; when file `size` or `mtimeMs` changes (or cache is cleared), the file is re-parsed and updated metadata is returned.
 - **Verification method**: Committed automated unit tests in `test/gguf.test.js` plus existing `test/core.test.js` GGUF tests, executed via `node --test test/gguf.test.js test/core.test.js` and full `npm test`.
-- **Observed results**: Pending
+- **Observed results**: Passed (RED observed on missing `clearGgufMetaCache`; GREEN verified with `node --test test/gguf.test.js test/core.test.js` 14/14 passing and full `npm test` 546/546 passing on Node `26.15.1`).
 
 ---
 
@@ -72,7 +72,7 @@ Add official CI coverage and documentation for Node.js 24 and 26 LTS while keepi
 
 - **Statement**: As a user starting the CLI, desktop dashboard, or loading a model with `speed`/`quality` profiles, I want hardware/engine detection and variant loading to avoid redundant OS probes and run independent I/O in parallel, so that startup and tuning flows respond faster without changing recommendations or presets.
 - **Dependencies**: US-02 (benefits from cached `modelMetaFromFile`)
-- **Status**: Pending
+- **Status**: In progress
 - **Acceptance criteria**:
   - `US-03 / AC-01`: Given a machine where `nvidiaGpus()`, `amdGpus()`, or `appleGpu()` returns at least one GPU, when `detectHardware()` runs, then `si.graphics()` is NOT invoked; when all three return empty, `si.graphics()` IS invoked as the fallback and returns the generic GPU list.
   - `US-03 / AC-02`: Given repeated calls to `which(name, extra)` with an unchanged `PATH`, when a binary was found, then subsequent lookups return the cached path without re-scanning `PATH`; when `PATH` changes or cache is cleared, `which()` re-evaluates against the filesystem.
@@ -120,10 +120,10 @@ Add official CI coverage and documentation for Node.js 24 and 26 LTS while keepi
 | `US-01 / AC-02` | Inspect `package.json` and `package-lock.json` `engines.node === ">=24"` | Passed (both keep `"node": ">=24"`) |
 | `US-01 / AC-03` | Inspect `README.md`, `README.es.md`, `AGENTS.md`, `CLAUDE.md`, `docs/USER_GUIDE.md` for synchronized Node 24/26 CI & Electron 44 runtime note | Passed (all 5 files updated; `CLAUDE.md` documents Electron 44 embedded Node 24 constraint) |
 | `US-01 / AC-04` | Run `npm ci`, `node --trace-deprecation --test test/*.test.js`, and `npm pack --dry-run` on Node `26.15.1` | Passed (`npm ci`: 0 vulnerabilities; Node `v26.15.1`: 542 passed, 0 failed, 0 skipped, 0 deprecation warnings; `npm pack --dry-run`: 77 files clean) |
-| `US-02 / AC-01` | `test/gguf.test.js`: valid GGUF parsing with scalar KV, small arrays, and >4 MiB boundary-crossing skipped arrays + `test/core.test.js` existing GGUF tests | Pending |
-| `US-02 / AC-02` | `test/gguf.test.js`: fast skip of large numeric & string arrays (e.g., 200k entries) preserving exact post-array KV & tensor positions | Pending |
-| `US-02 / AC-03` | `test/gguf.test.js`: malformed/truncated headers and oversized array/string/tensor counts reject promptly without OOM | Pending |
-| `US-02 / AC-04` | `test/gguf.test.js`: `modelMetaFromFile` caches by `(path, size, mtimeMs)` and invalidates on file modification | Pending |
+| `US-02 / AC-01` | `test/gguf.test.js`: valid GGUF parsing with scalar KV, small arrays, and >4 MiB boundary-crossing skipped arrays + `test/core.test.js` existing GGUF tests | Passed (`test/gguf.test.js` AC-01 & `test/core.test.js`: 14/14 passed) |
+| `US-02 / AC-02` | `test/gguf.test.js`: fast skip of large numeric & string arrays (e.g., 200k entries) preserving exact post-array KV & tensor positions | Passed (`test/gguf.test.js` AC-02: 200k float32 + 50k string skipped in 14ms) |
+| `US-02 / AC-03` | `test/gguf.test.js`: malformed/truncated headers and oversized array/string/tensor counts reject promptly without OOM | Passed (`test/gguf.test.js` AC-03: all 8 malformed cases rejected in 2.7ms) |
+| `US-02 / AC-04` | `test/gguf.test.js`: `modelMetaFromFile` caches by `(path, size, mtimeMs)` and invalidates on file modification | Passed (`test/gguf.test.js` AC-04: cache hit, mtime/size invalidation & clear verified; full `npm test` 546/546 passed) |
 | `US-03 / AC-01` | `test/performance-core.test.js`: `detectHardware` skips `si.graphics()` when NVIDIA/AMD/Apple GPU exists and calls it as fallback when none do | Pending |
 | `US-03 / AC-02` | `test/performance-core.test.js`: `which()` caches hits per `PATH` and invalidates when `PATH` changes | Pending |
 | `US-03 / AC-03` | `test/performance-core.test.js`: `detectEngines`, `Tuner.create`, and `Tuner.variants` run concurrently while preserving deterministic order | Pending |
