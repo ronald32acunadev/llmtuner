@@ -18,8 +18,8 @@ export function sampleRam() {
  * Sample GPU usage information.
  * @returns {Promise<Array<{ index: number, name: string, totalBytes: number, usedBytes: number, freeBytes: number, percent: number }>>}
  */
-export async function sampleGpus() {
-  const gpus = await nvidiaGpus();
+export async function sampleGpus({ poll = nvidiaGpus } = {}) {
+  const gpus = await poll();
   return gpus.map((g) => ({
     index: g.index,
     name: g.name,
@@ -36,7 +36,7 @@ export async function sampleGpus() {
  * @param {number} intervalMs - Sampling interval in milliseconds (default: 500)
  * @returns {{ stop: () => void }} Object with stop method to cancel the sampler
  */
-export function startTelemetrySampler(onSample, intervalMs = 500) {
+export function startTelemetrySampler(onSample, intervalMs = 500, { sampleGpusFn = sampleGpus } = {}) {
   let timerId = null;
   let prevCpu = cpuSnapshot();
   let sampling = false;
@@ -50,7 +50,7 @@ export function startTelemetrySampler(onSample, intervalMs = 500) {
       const cpuPct = +(cpuBusyPercent(prevCpu, nowCpu)).toFixed(1);
       prevCpu = nowCpu;
       const ram = sampleRam();
-      const gpus = await sampleGpus();
+      const gpus = await sampleGpusFn();
       if (!stopped) onSample({ cpu: { percent: cpuPct }, ram, gpus });
     } catch {
       // Ignore transient sampling errors

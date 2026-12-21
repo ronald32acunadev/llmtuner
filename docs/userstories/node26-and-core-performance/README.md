@@ -87,13 +87,13 @@ Add official CI coverage and documentation for Node.js 24 and 26 LTS while keepi
 
 - **Statement**: As a user running a tune/load job on an NVIDIA host, I want telemetry and benchmark VRAM sampling to share GPU queries and `llama-server` readiness polling to detect ready servers sooner, so that background `nvidia-smi` overhead drops and candidate load wait time decreases.
 - **Dependencies**: US-03 (uses cached `which()` lookup)
-- **Status**: In progress
+- **Status**: Complete
 - **Acceptance criteria**:
   - `US-04 / AC-01`: Given concurrent `startTelemetrySampler` and `startVramSampler` (or overlapping `nvidiaGpus()` calls within a short coalescing window), when both poll simultaneously, then in-flight and fresh-window GPU queries are coalesced into a single `nvidia-smi` invocation rather than running duplicate subprocesses back-to-back.
   - `US-04 / AC-02`: Given `runLlamaServerBenchmark` waiting for `http://127.0.0.1:<port>/health`, when the server starts up, then readiness polling uses progressive backoff starting below 500 ms (e.g., `50 → 100 → 250 → 500 ms` capped at `500 ms`) while preserving the overall timeout budget, OOM detection, and benchmark output shape.
   - `US-04 / AC-03`: Given existing telemetry and benchmark consumers, when `startTelemetrySampler`, `startVramSampler`, and `runLlamaServerBenchmark` stop or finish, then no leaked timers or dangling processes remain and all existing assertions in `test/telemetry.test.js` and `test/tuner.test.js` pass.
 - **Verification method**: Committed automated tests in `test/telemetry.test.js` and `test/llama-server-poll.test.js` using injectable query/sleep hooks and a local mock HTTP server to verify coalesced GPU polling call counts and progressive backoff intervals, plus full `npm test`.
-- **Observed results**: Pending
+- **Observed results**: Passed (RED observed on missing `clearNvidiaGpuCache` and `healthPollDelay`; GREEN verified with `test/telemetry.test.js` + `test/llama-server-poll.test.js` 9/9 passing and full `npm test` 555/555 passing on Node `26.15.1`).
 
 ---
 
@@ -101,7 +101,7 @@ Add official CI coverage and documentation for Node.js 24 and 26 LTS while keepi
 
 - **Statement**: As a developer or operator running `llm-tuner serve` long-term and evolving the API/estimator, I want finished job records evicted safely and automated pure-Node tests covering HTTP/SSE concurrency, estimator mathematical invariants, and OpenAPI contract compliance, so that regressions and memory leaks are caught automatically in CI.
 - **Dependencies**: US-01
-- **Status**: Pending
+- **Status**: In progress
 - **Acceptance criteria**:
   - `US-05 / AC-01`: Given `src/web/server.js` completing many jobs over time, when completed job count exceeds the retention cap (e.g., 100 finished jobs), then the oldest completed entries are evicted from `jobs` and `jobTargets` while any in-progress (`!job.done`) job is never evicted and recent finished jobs remain queryable via `/api/jobs/:id/events`.
   - `US-05 / AC-02`: Given `test/server-stability.test.js`, when running concurrent HTTP requests and concurrent SSE clients with abrupt disconnects against `startServer()`, then all valid requests succeed without unhandled errors, disconnected SSE listeners are removed from `job.listeners`, and finished job retention stays bounded.
@@ -129,9 +129,9 @@ Add official CI coverage and documentation for Node.js 24 and 26 LTS while keepi
 | `US-03 / AC-03` | `test/performance-core.test.js`: `detectEngines`, `Tuner.create`, and `Tuner.variants` run concurrently while preserving deterministic order | Passed (`test/performance-core.test.js` AC-03) |
 | `US-03 / AC-04` | `test/performance-core.test.js`: `Tuner.load` with `speed`/`quality` calls `prepare()` / `detectHardware()` once (no back-to-back double `freeVram`) | Passed (`test/performance-core.test.js` AC-04) |
 | Regression: `Tuner` events & presets | `test/tuner.test.js`, `test/presets.test.js`, `test/profiles.test.js` via `npm test` | Passed (full `npm test`: 550/550 passed in 4.4s) |
-| `US-04 / AC-01` | `test/telemetry.test.js`: concurrent GPU polling coalesces in-flight / short-window `nvidiaGpus()` calls | Pending |
-| `US-04 / AC-02` | `test/llama-server-poll.test.js`: progressive health backoff intervals (`50 -> 100 -> 250 -> 500 ms`), fast ready detection, and OOM handling | Pending |
-| `US-04 / AC-03` | `test/telemetry.test.js` & `test/llama-server-poll.test.js`: clean timer/process teardown and existing suite pass | Pending |
+| `US-04 / AC-01` | `test/telemetry.test.js`: concurrent GPU polling coalesces in-flight / short-window `nvidiaGpus()` calls | Passed (`test/telemetry.test.js` AC-01: 3 concurrent + fresh-window + dual-sampler coalesced to 1 query) |
+| `US-04 / AC-02` | `test/llama-server-poll.test.js`: progressive health backoff intervals (`50 -> 100 -> 250 -> 500 ms`), fast ready detection, and OOM handling | Passed (`test/llama-server-poll.test.js` AC-02: `[50, 100]` backoff + OOM detection verified) |
+| `US-04 / AC-03` | `test/telemetry.test.js` & `test/llama-server-poll.test.js`: clean timer/process teardown and existing suite pass | Passed (9/9 focused + full `npm test` 555/555 passed) |
 | `US-05 / AC-01` | `test/server-stability.test.js`: completed jobs beyond retention cap are evicted from `jobs`/`jobTargets` while active jobs are never evicted | Pending |
 | `US-05 / AC-02` | `test/server-stability.test.js`: concurrent HTTP + SSE load test and abrupt client disconnect listener cleanup | Pending |
 | `US-05 / AC-03` | `test/estimator-properties.test.js`: seeded property-based invariants for `kvTotalBytes`, `placeLayers`, `planCandidates`, and `pickVariant` | Pending |

@@ -4,6 +4,12 @@ import { makeCodePrompt, withSampling } from './benchmark.js';
 import { benchError } from './errors.js';
 
 const LIB_ENV = { linux: 'LD_LIBRARY_PATH', darwin: 'DYLD_LIBRARY_PATH', win32: 'PATH' };
+const HEALTH_POLL_BACKOFF_MS = [50, 100, 250, 500];
+
+/** Progressive health-check poll interval in milliseconds for a 0-based attempt. */
+export function healthPollDelay(attempt) {
+  return HEALTH_POLL_BACKOFF_MS[Math.min(attempt, HEALTH_POLL_BACKOFF_MS.length - 1)];
+}
 
 /** Translate an engine-agnostic candidate into llama-server flags. */
 export function llamaServerArgs(modelFile, c, port) {
@@ -45,7 +51,7 @@ export function llamaServerEnv(libDirs, c) {
  * measure a short and a deep prompt, then stop it. Same binary LM Studio uses,
  * so results transfer 1:1 to the app.
  */
-export async function runLlamaServerBenchmark({ server, libDirs, cwd, modelFile, candidate, depthTokens = 4000, genTokens = 200, onProgress = () => {} }) {
+export async function runLlamaServerBenchmark({ server, libDirs, cwd, modelFile, candidate, depthTokens = 4000, genTokens = 200, onProgress = () => {}, sleepFn = sleep, healthTimeoutMs = 600_000 }) {
   const port = await freePort();
   const args = llamaServerArgs(modelFile, candidate, port);
   const t0 = Date.now();
@@ -56,10 +62,13 @@ export async function runLlamaServerBenchmark({ server, libDirs, cwd, modelFile,
     let healthy = false;
     let exited = null;
     proc.exited.then((e) => { exited = e; });
-    for (let i = 0; i < 1200 && !exited; i++) {
+    const deadline = Date.now() + healthTimeoutMs;
+    let attempt = 0;
+    while (Date.now() < deadline && !exited) {
       const h = await fetchJson(`${base}/health`, { timeout: 1000 });
       if (h?.ok) { healthy = true; break; }
-      await sleep(500);
+      if (exited) break;
+      await sleepFn(healthPollDelay(attempt++));
     }
     if (!healthy) {
       const log = proc.lines.join('\n');
@@ -97,7 +106,7 @@ export async function runLlamaServerBenchmark({ server, libDirs, cwd, modelFile,
     return { ok, error: ok ? null : (result.deep?.error || result.short.error), loadSeconds, short: result.short, deep: result.deep, cpu, vramPeakBytes, args };
   } finally {
     await killProcess(proc.child);
-    await sleep(1000); // let the driver release VRAM before the next candidate
+    await sleepFn(1000); // let the driver release VRAM before the next candidate
   }
 }
 
