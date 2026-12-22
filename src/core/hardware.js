@@ -25,7 +25,7 @@ const PCIE_LANE_GBPS = { 1: 0.25, 2: 0.5, 3: 0.985, 4: 1.97, 5: 3.94, 6: 7.56 };
 
 const lookup = (table, name, dflt) => (table.find(([re]) => re.test(name))?.[1] ?? dflt);
 
-async function nvidiaGpus() {
+async function queryNvidiaGpus() {
   const smi = await which('nvidia-smi', PLATFORM === 'win32' ? ['C:\\Windows\\System32\\nvidia-smi.exe'] : []);
   if (!smi) return [];
   const fields = 'index,name,uuid,pci.bus_id,memory.total,memory.used,memory.free,pcie.link.gen.max,pcie.link.width.current,pcie.link.width.max,display_active';
@@ -53,6 +53,36 @@ async function nvidiaGpus() {
       bandwidthGBps: lookup(GPU_BANDWIDTH, name, 400),
     };
   });
+}
+
+const NVIDIA_CACHE_TTL_MS = 250;
+let nvidiaInFlight = null;
+let nvidiaCached = null;
+
+/** Reset cached and in-flight NVIDIA GPU probe state. */
+export function clearNvidiaGpuCache() {
+  nvidiaInFlight = null;
+  nvidiaCached = null;
+}
+
+async function nvidiaGpus({ force = false, cacheTtlMs = NVIDIA_CACHE_TTL_MS, query = queryNvidiaGpus } = {}) {
+  if (!force && nvidiaCached && Date.now() - nvidiaCached.at < cacheTtlMs) {
+    return nvidiaCached.gpus;
+  }
+  if (!force && nvidiaInFlight) {
+    return nvidiaInFlight;
+  }
+  const pending = Promise.resolve()
+    .then(() => query())
+    .then((gpus) => {
+      nvidiaCached = { at: Date.now(), gpus };
+      return gpus;
+    })
+    .finally(() => {
+      if (nvidiaInFlight === pending) nvidiaInFlight = null;
+    });
+  if (!force) nvidiaInFlight = pending;
+  return pending;
 }
 
 async function amdGpus() {
@@ -107,14 +137,26 @@ function genericGpus(controllers) {
  * Snapshot of the machine: CPU, RAM and GPUs (with free VRAM and PCIe link).
  * GPUs are sorted by suggested priority: fastest link / no display first.
  */
-export async function detectHardware() {
-  const [cpu, mem, osInfo, graphics] = await Promise.all([si.cpu(), si.mem(), si.osInfo(), si.graphics().catch(() => ({ controllers: [] }))]);
+export async function detectHardware(deps = {}) {
+  const {
+    siCpu = () => si.cpu(),
+    siMem = () => si.mem(),
+    siOsInfo = () => si.osInfo(),
+    siGraphics = () => si.graphics(),
+    getNvidia = () => nvidiaGpus({ force: true }),
+    getAmd = amdGpus,
+    getApple = appleGpu,
+  } = deps;
+  const [cpu, mem, osInfo, nvidia] = await Promise.all([siCpu(), siMem(), siOsInfo(), getNvidia()]);
   const cpuBrand = `${cpu.manufacturer} ${cpu.brand}`.trim();
 
-  let gpus = await nvidiaGpus();
-  if (!gpus.length) gpus = await amdGpus();
-  if (!gpus.length) gpus = await appleGpu(cpuBrand, mem.total);
-  if (!gpus.length) gpus = genericGpus(graphics.controllers || []);
+  let gpus = nvidia;
+  if (!gpus.length) gpus = await getAmd();
+  if (!gpus.length) gpus = await getApple(cpuBrand, mem.total);
+  if (!gpus.length) {
+    const graphics = await siGraphics().catch(() => ({ controllers: [] }));
+    gpus = genericGpus(graphics.controllers || []);
+  }
 
   return {
     os: { platform: PLATFORM, distro: osInfo.distro, release: osInfo.release, arch: os.arch() },
@@ -144,12 +186,12 @@ export function rankGpus(gpus) {
 }
 
 /** Poll per-GPU VRAM usage (NVIDIA only) until stop() is called. */
-export function startVramSampler(intervalMs = 500) {
+export function startVramSampler(intervalMs = 500, { poll = nvidiaGpus } = {}) {
   const peaks = new Map();
   let timer = null;
   let stopped = false;
   const tick = async () => {
-    const gpus = await nvidiaGpus();
+    const gpus = await poll();
     for (const g of gpus) peaks.set(g.index, Math.max(peaks.get(g.index) ?? 0, g.usedBytes));
     if (!stopped) timer = setTimeout(tick, intervalMs);
   };

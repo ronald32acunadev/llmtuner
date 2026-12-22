@@ -70,7 +70,7 @@ Lossless choices (GPU ordering, layer placement, CPU threads) apply across all p
 
 ### Requirements
 
-- **Node.js 24 or newer** (`engines.node: ">=24"`)
+- **Node.js 24 or newer** (`engines.node: ">=24"`, tested in CI on Node 24 and 26 LTS)
 - **LM Studio** or **Ollama** installed on the computer that runs inference (LLM Tuner can also guide local installation if neither is present)
 - A working **Electron** runtime for the desktop app (downloaded automatically on first `llm-tuner-desktop` launch when needed)
 
@@ -267,7 +267,7 @@ LLM Tuner stores user settings (`settings.json`), shared-server settings (`serve
 
 ## Development and Testing
 
-LLM Tuner uses plain ES modules on Node.js 24+ with no build step. Tests use `node:test` and `node:assert/strict` with fake engines and hardware fixtures so the suite runs without a GPU or model server.
+LLM Tuner uses plain ES modules on Node.js 24+ (tested on Node 24 and 26 LTS) with no build step. Tests use `node:test` and `node:assert/strict` with fake engines and hardware fixtures so the suite runs without a GPU or model server.
 
 ```bash
 # Install exact lockfile dependencies

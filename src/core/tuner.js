@@ -13,12 +13,11 @@ export const ENGINES = { lmstudio, ollama };
 
 /** Detect both engines and recommend one. */
 export async function detectEngines(hw) {
-  const out = [];
-  for (const e of Object.values(ENGINES)) {
+  const out = await Promise.all(Object.values(ENGINES).map(async (e) => {
     let detection;
     try { detection = await e.detect(); } catch (err) { detection = { installed: false, error: String(err.message || err) }; }
-    out.push({ id: e.id, name: e.name, detection });
-  }
+    return { id: e.id, name: e.name, detection };
+  }));
   const installed = out.filter((e) => e.detection.installed);
   let recommended = null;
   let reasonCode;
@@ -51,8 +50,7 @@ export class Tuner extends EventEmitter {
 
   static async create(engineId) {
     if (!ENGINES[engineId]) throw new TunerError('errors.unknownEngine', { engine: engineId });
-    const hw = await detectHardware();
-    const detection = await ENGINES[engineId].detect();
+    const [hw, detection] = await Promise.all([detectHardware(), ENGINES[engineId].detect()]);
     return new Tuner(engineId, detection, hw);
   }
 
@@ -88,15 +86,16 @@ export class Tuner extends EventEmitter {
   /** Downloaded variants of a model with their metadata; never empty: at least the chosen key itself. */
   async variants(key) {
     const listed = (await this.engine.listVariants?.(this.ctx, key)) ?? [];
-    const out = [];
-    for (const item of listed) {
+    const settled = await Promise.all(listed.map(async (item) => {
       try {
         const meta = await this.engine.modelMeta(this.ctx, item.key);
-        out.push({ key: item.key, quant: item.quant, sizeBytes: item.sizeBytes, selected: item.selected, meta });
+        return { key: item.key, quant: item.quant, sizeBytes: item.sizeBytes, selected: item.selected, meta };
       } catch {
         // A variant whose file cannot be read is not a candidate.
+        return null;
       }
-    }
+    }));
+    const out = settled.filter(Boolean);
     if (out.length > 0) {
       return out;
     }
@@ -216,11 +215,11 @@ export class Tuner extends EventEmitter {
   }
 
   /** Estimate, benchmark the top candidates for real, and return a report. The profile decides the winner. */
-  async run(key, ctx, { maxCandidates = 3, depthFraction = 0.5, genTokens = 200, profile: requested = DEFAULT_PROFILE } = {}) {
+  async run(key, ctx, { maxCandidates = 3, depthFraction = 0.5, genTokens = 200, profile: requested = DEFAULT_PROFILE, unload = true } = {}) {
     return this.withTelemetry(async () => {
       const profile = normalizeProfile(requested);
       this.log('status', { code: 'status.engine', params: { name: this.engine.name }, progress: { pct: 5, phase: 'plan' } });
-      const { model, candidates, maxContext } = await this.plan(key, ctx, { unload: true, profile });
+      const { model, candidates, maxContext } = await this.plan(key, ctx, { unload, profile });
       const model2 = { key, meta: model.meta };
       const toTest = candidates.slice(0, maxCandidates);
       this.log('plan', { candidates: toTest.map(slim), maxContext, progress: { pct: 10, phase: 'plan' } });
@@ -300,7 +299,7 @@ export class Tuner extends EventEmitter {
           await this.freeVram();
           target = this.profileTarget(key, ctx, profile, model, variants);
         }
-        report = await this.run(target?.key ?? key, ctx, { maxCandidates, depthFraction, profile });
+        report = await this.run(target?.key ?? key, ctx, { maxCandidates, depthFraction, profile, unload: !variants });
         if (!report.best) throw new TunerError('errors.noConfigWorked');
         candidate = report.best.candidate;
         // Quality found no configuration that keeps its promise: say so once.
