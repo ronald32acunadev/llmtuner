@@ -12,6 +12,34 @@ import { serveCommand } from './commands/serve.js';
 import { settingsCommand } from './commands/settings.js';
 import { helpCommand } from './commands/help.js';
 import { withNav } from './nav.js';
+import { getColors } from './colors.js';
+
+export function formatMenuChoices(activeT, theme = 'dark', opts = {}) {
+  const c = getColors(theme, opts);
+  const defs = [
+    { cmd: '/load', descKey: 'cli.cmdLoadDesc', value: 'load' },
+    { cmd: '/ps', descKey: 'cli.cmdPsDesc', value: 'ps' },
+    { cmd: '/unload', descKey: 'cli.cmdUnloadDesc', value: 'unload' },
+    { cmd: '/engines', descKey: 'cli.cmdEnginesDesc', value: 'engines' },
+    { cmd: '/chat', descKey: 'cli.cmdChatDesc', value: 'chat' },
+    { cmd: '/mcp', descKey: 'cli.cmdMcpDesc', value: 'mcp' },
+    { cmd: '/presets', descKey: 'cli.cmdPresetsDesc', value: 'presets' },
+    { cmd: '/serve', descKey: 'cli.cmdServeDesc', value: 'serve' },
+    { cmd: '/settings', descKey: 'cli.cmdSettingsDesc', value: 'settings' },
+    { cmd: '/help', descKey: 'cli.cmdHelpDesc', value: 'help' },
+    { cmd: '/exit', descKey: 'cli.cmdExitDesc', value: 'exit' },
+  ];
+
+  return defs.map((d) => {
+    const pad = ' '.repeat(10 - d.cmd.length);
+    const coloredCmd = d.value === 'exit' ? c.purple(d.cmd) : c.cyan(d.cmd);
+    const desc = activeT(d.descKey);
+    return {
+      name: `${coloredCmd}${pad}${c.text(desc)}`,
+      value: d.value,
+    };
+  });
+}
 
 export function parseCliArgs(argv) {
   const flags = new Set(['help', 'version', 'yes', 'dry-run', 'json', 'force', 'presets', 'settings']);
@@ -228,20 +256,8 @@ export async function routeCli(argv, env = {}) {
 
       try {
         selectedCommand = await withNav(() => select({
-          message: activeT('cli.menuTitle'),
-          choices: [
-            { name: `/load     ${activeT('cli.cmdLoadDesc')}`, value: 'load' },
-            { name: `/ps       ${activeT('cli.cmdPsDesc')}`, value: 'ps' },
-            { name: `/unload   ${activeT('cli.cmdUnloadDesc')}`, value: 'unload' },
-            { name: `/engines  ${activeT('cli.cmdEnginesDesc')}`, value: 'engines' },
-            { name: `/chat     ${activeT('cli.cmdChatDesc')}`, value: 'chat' },
-            { name: `/mcp      ${activeT('cli.cmdMcpDesc')}`, value: 'mcp' },
-            { name: `/presets  ${activeT('cli.cmdPresetsDesc')}`, value: 'presets' },
-            { name: `/serve    ${activeT('cli.cmdServeDesc')}`, value: 'serve' },
-            { name: `/settings ${activeT('cli.cmdSettingsDesc')}`, value: 'settings' },
-            { name: `/help     ${activeT('cli.cmdHelpDesc')}`, value: 'help' },
-            { name: `/exit     ${activeT('cli.cmdExitDesc')}`, value: 'exit' },
-          ],
+          message: getColors(currentTheme).text(activeT('cli.menuTitle')),
+          choices: formatMenuChoices(activeT, currentTheme),
         }), { allowBack: false });
       } catch (e) {
         if (e?.name === 'ExitPromptError') {

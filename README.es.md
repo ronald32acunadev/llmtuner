@@ -2,7 +2,7 @@
 
 <img src="electron/icon.png" alt="Logotipo de LLM Tuner" width="120">
 
-# LLM Tuner
+# <img src="docs/assets/llmtuner-heading.svg" alt="" width="38">LLM Tuner
 
 **Detecta tu hardware y encuentra la configuración más rápida para ejecutar LLMs locales con LM Studio u Ollama.**
 
@@ -17,7 +17,7 @@
 
 LLM Tuner (`llm-tuner`, repositorio `llmtuner`) detecta tu CPU, RAM y GPUs, inspecciona los metadatos de modelos GGUF locales, mide configuraciones candidatas sobre tu hardware real y aplica el ajuste más rápido para el tamaño de contexto y el perfil de calidad que necesitas. En lugar de probar manualmente capas en GPU, cuantización de caché KV, número de hilos u orden de múltiples GPUs en cada modelo, mide el rendimiento real una sola vez y guarda presets reutilizables vinculados a la huella de tu hardware.
 
-## Contenido
+## <img src="docs/assets/llmtuner-heading.svg" alt="" width="30">Contenido
 
 - [Características principales](#características-principales)
 - [Cómo funciona](#cómo-funciona)
@@ -29,7 +29,7 @@ LLM Tuner (`llm-tuner`, repositorio `llmtuner`) detecta tu CPU, RAM y GPUs, insp
 - [Documentación, soporte y contribuciones](#documentación-soporte-y-contribuciones)
 - [Licencia](#licencia)
 
-## Características principales
+## <img src="docs/assets/llmtuner-heading.svg" alt="" width="30">Características principales
 
 - **Ajuste basado en hardware**: Detecta núcleos de CPU, RAM del sistema y topología VRAM/PCIe en una o varias GPUs mediante `systeminformation`, y planifica descarga de capas, expertos MoE en CPU, tipos de caché KV y número de hilos.
 - **Soporte para LM Studio y Ollama**: Funciona con ambos motores, recomienda la mejor opción para tu equipo, gestiona modelos activos (`/ps`, `/unload`), configura rutas de almacenamiento (`/engines`) y guía la instalación local del motor o la descarga del primer modelo cuando hace falta.
@@ -40,7 +40,7 @@ LLM Tuner (`llm-tuner`, repositorio `llmtuner`) detecta tu CPU, RAM y GPUs, insp
 - **Configuración MCP en un paso para agentes de IA**: Configura LM Studio u Ollama como servidor MCP en Claude Desktop, Claude Code, OpenCode, Antigravity, VS Code y ChatGPT / Codex (`/mcp`).
 - **Interfaz bilingüe**: Interfaz completa en inglés y español (`--lang en|es`) con temas `system`, `light` y `dark`.
 
-## Cómo funciona
+## <img src="docs/assets/llmtuner-heading.svg" alt="" width="30">Cómo funciona
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#007c99", "primaryTextColor": "#ffffff", "primaryBorderColor": "#007c99", "lineColor": "#7800c7"}}}%%
@@ -53,7 +53,7 @@ flowchart LR
   E --> F
 ```
 
-### Perfiles de carga
+### <img src="docs/assets/llmtuner-heading.svg" alt="" width="24">Perfiles de carga
 
 Las decisiones sin pérdida (orden de GPUs, ubicación de capas, hilos de CPU) se aplican en todos los perfiles. Cada perfil gobierna las decisiones con pérdida (variante de pesos y cuantización de caché KV):
 
@@ -66,27 +66,27 @@ Las decisiones sin pérdida (orden de GPUs, ubicación de capas, hilos de CPU) s
 > [!NOTE]
 > El ajuste ejecuta pruebas reales de inferencia y puede descargar modelos cargados actualmente, modificar la configuración del motor y reiniciar sus servicios. Usa `--dry-run` para medir y previsualizar cambios sin guardar un preset ni aplicar la configuración final.
 
-## Instalación
+## <img src="docs/assets/llmtuner-heading.svg" alt="" width="30">Instalación
 
-### Requisitos
+### <img src="docs/assets/llmtuner-heading.svg" alt="" width="24">Requisitos
 
 - **Node.js 24 o superior** (`engines.node: ">=24"`, verificado en CI en Node 24 y 26 LTS)
 - **LM Studio** u **Ollama** instalado en el equipo que ejecutará la inferencia (LLM Tuner también puede guiar la instalación local si no hay ningún motor instalado)
 - Entorno **Electron** operativo para la aplicación de escritorio (se descarga automáticamente en la primera ejecución de `llm-tuner-desktop` cuando falta)
 
-### Instalación global (recomendada)
+### <img src="docs/assets/llmtuner-heading.svg" alt="" width="24">Instalación global (recomendada)
 
 ```bash
 npm install -g llm-tuner
 ```
 
-### Ejecutar sin instalar
+### <img src="docs/assets/llmtuner-heading.svg" alt="" width="24">Ejecutar sin instalar
 
 ```bash
 npx llm-tuner
 ```
 
-### Ejecutar desde el código fuente
+### <img src="docs/assets/llmtuner-heading.svg" alt="" width="24">Ejecutar desde el código fuente
 
 ```bash
 git clone https://github.com/ronald32acunadev/llmtuner.git
@@ -95,9 +95,9 @@ npm ci
 npm start
 ```
 
-## Uso
+## <img src="docs/assets/llmtuner-heading.svg" alt="" width="30">Uso
 
-### CLI interactiva
+### <img src="docs/assets/llmtuner-heading.svg" alt="" width="24">CLI interactiva
 
 Ejecuta `llm-tuner` en una terminal para abrir el menú interactivo de tareas, o invoca cualquier comando directamente con prefijo `/comando` o en forma posicional `comando`:
 
@@ -120,7 +120,7 @@ llm-tuner
 | `--version` | `-v` | Mostrar la versión instalada |
 | `/exit` | `exit` | Salir del menú interactivo |
 
-### Aplicación de escritorio e interfaz web local
+### <img src="docs/assets/llmtuner-heading.svg" alt="" width="24">Aplicación de escritorio e interfaz web local
 
 Inicia el panel de escritorio en Electron (incluye controles nativos para el inicio automático del servidor local y mostrar/copiar el token):
 
@@ -140,7 +140,7 @@ Para abrir el panel web local directamente en el navegador desde el código fuen
 node src/web/server.js --open
 ```
 
-### Ejemplos no interactivos y automatizados
+### <img src="docs/assets/llmtuner-heading.svg" alt="" width="24">Ejemplos no interactivos y automatizados
 
 Ajustar y cargar un modelo en scripts o CI con salida JSON:
 
@@ -193,7 +193,7 @@ llm-tuner /engines --engine ollama --path /mnt/models/ollama
 <details>
 <summary>Referencia de opciones CLI y variables de entorno</summary>
 
-#### Opciones de CLI
+#### <img src="docs/assets/llmtuner-heading.svg" alt="" width="20">Opciones de CLI
 
 | Opción | Descripción | Valor predeterminado |
 | :--- | :--- | :--- |
@@ -219,7 +219,7 @@ llm-tuner /engines --engine ollama --path /mnt/models/ollama
 | `-h`, `--help` | Mostrar ayuda de la CLI | — |
 | `-v`, `--version` | Mostrar versión instalada | — |
 
-#### Variables de entorno
+#### <img src="docs/assets/llmtuner-heading.svg" alt="" width="20">Variables de entorno
 
 | Variable | Descripción | Valor predeterminado |
 | :--- | :--- | :--- |
@@ -231,9 +231,9 @@ llm-tuner /engines --engine ollama --path /mnt/models/ollama
 
 </details>
 
-## Arquitectura y rutas de almacenamiento
+## <img src="docs/assets/llmtuner-heading.svg" alt="" width="30">Arquitectura y rutas de almacenamiento
 
-### Estructura del repositorio
+### <img src="docs/assets/llmtuner-heading.svg" alt="" width="24">Estructura del repositorio
 
 ```text
 .
@@ -252,7 +252,7 @@ llm-tuner /engines --engine ollama --path /mnt/models/ollama
 └── test/                 # Suite de pruebas automatizadas con node:test
 ```
 
-### Rutas de configuración y presets
+### <img src="docs/assets/llmtuner-heading.svg" alt="" width="24">Rutas de configuración y presets
 
 LLM Tuner guarda las preferencias (`settings.json`), la configuración del servidor compartido (`server.json`), los presets medidos (`presets/`) y la caché de verificación de actualizaciones (`update-check.json`) en un directorio por usuario (sobrescribible con `LLM_TUNER_CONFIG_DIR`):
 
@@ -265,7 +265,7 @@ LLM Tuner guarda las preferencias (`settings.json`), la configuración del servi
 > [!WARNING]
 > `settings.json` y `server.json` almacenan tokens de autenticación del servidor. El servidor integrado `/serve` utiliza HTTP sin TLS: no lo expongas directamente a Internet público ni pegues tokens en registros o reportes de incidencias.
 
-## Desarrollo y pruebas
+## <img src="docs/assets/llmtuner-heading.svg" alt="" width="30">Desarrollo y pruebas
 
 LLM Tuner utiliza módulos ES puros en Node.js 24+ (verificado en Node 24 y 26 LTS) sin paso de compilación. Las pruebas emplean `node:test` y `node:assert/strict` con motores y hardware simulados para ejecutarse sin GPU ni servidor de modelos activo.
 
@@ -287,7 +287,7 @@ npm run desktop
 npm pack --dry-run
 ```
 
-## Solución de problemas y notas por plataforma
+## <img src="docs/assets/llmtuner-heading.svg" alt="" width="30">Solución de problemas y notas por plataforma
 
 - **Sandbox de Electron en Linux**: `electron/launch.js` detecta automáticamente cuando `chrome-sandbox` no pertenece a `root` con modo `4755` (por ejemplo, en particiones NTFS/exFAT o instalaciones npm sin privilegios) y establece `ELECTRON_DISABLE_SANDBOX=1` para su ventana estrictamente local. También crea un acceso de escritorio en `~/.local/share/applications/llm-tuner.desktop`.
 - **Cambios en el servicio Ollama en Linux/macOS/Windows**: Modificar variables de entorno o la ruta de almacenamiento de Ollama puede requerir autorización de administrador (`sudo` / polkit en Linux) o reiniciar el servicio de Ollama. Los modos JSON y no interactivos nunca solicitan contraseña y muestran el comando manual necesario.
@@ -295,7 +295,7 @@ npm pack --dry-run
 - **HTTP 401 o servidor remoto inaccesible**: Verifica la IP real del host (los clientes no pueden conectarse a `0.0.0.0`), las reglas del firewall, que `/serve` esté activo y que el token Bearer guardado en `/settings` coincida exactamente.
 - **Alcance de MCP con servidores remotos**: Seleccionar un servidor remoto de LLM Tuner prellena su dirección en `/mcp`, pero la configuración de agentes siempre se escribe en el equipo local y los puentes se conectan directamente al puerto del motor (`1234` para LM Studio, `11434` para Ollama).
 
-## Documentación, soporte y contribuciones
+## <img src="docs/assets/llmtuner-heading.svg" alt="" width="30">Documentación, soporte y contribuciones
 
 - **Guía completa de usuario**: [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 - **Inicio automático del servidor**: [docs/server-autostart.es.md](docs/server-autostart.es.md) ([English](docs/server-autostart.md))
@@ -303,6 +303,6 @@ npm pack --dry-run
 - **Reportar errores y ayuda**: Abre una incidencia en [GitHub Issues](https://github.com/ronald32acunadev/llmtuner/issues)
 - **Mantenimiento y contribuciones**: Mantenido por Ronald Daniel Acuña Arias (`@ronald32acunadev`). Se aceptan pull requests contra `main` usando Conventional Commits (por ejemplo, `fix(web): preserve dashboard inputs while polling`), pruebas que demuestren los cambios de comportamiento y con `npm test` en verde.
 
-## Licencia
+## <img src="docs/assets/llmtuner-heading.svg" alt="" width="30">Licencia
 
 MIT © Ronald Daniel Acuña Arias. Consulta [LICENSE](LICENSE) para más detalles.
