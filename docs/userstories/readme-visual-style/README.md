@@ -11,12 +11,14 @@
 
 - **Manifest**: `llm-tuner@0.6.1` (`package.json`), Node.js `>=24`, license `MIT`, repository `https://github.com/ronald32acunadev/llmtuner`.
 - **Tracked Brand Assets**:
-  - App icon: `electron/icon.png`
+  - App icon (desktop): `electron/icon.png`
+  - Transparent vector mark (hero `104px`, dividers `28px`, footer `44px`): `docs/assets/llmtuner-mark.svg` (created on explicit user approval, derived from `electron/icon.png`)
+  - Hero wordmark (`240px`): `docs/assets/llmtuner-wordmark.svg` (created on explicit user approval)
   - Inline heading accent SVG: `docs/assets/llmtuner-heading.svg` (`#00E0FA`, `#9C05FF`, `#DEE2EB`)
-- **Tracked Brand Colors (`src/web/public/style.css`)**:
-  - Primary cyan (light-accessible): `#007c99`
-  - Secondary purple (light-accessible): `#7800c7`
-  - Dark surface label background: `#0f1722`
+- **Tracked Brand Colors (`src/web/public/style.css` & `docs/assets/llmtuner-heading.svg`)**:
+  - Vibrant primary cyan: `#00B8D9` / `#00E5FF`
+  - Vibrant secondary purple: `#9C05FF`
+  - Elevated dark badge label color: `#1F2937` (contrasts cleanly against GitHub Dark `#0D1117`)
 - **Environment Note**: The session workspace pointed to `/run/media/pumba/DataBases/Proyects/Personal/DeskStop/llmtuner` (missing on disk), while the actual checkout lives at `/run/media/pumba/Proyects/Proyects/Personal/DeskStop/llmtuner`. File writes succeeded directly, while shell/git commands (`git switch -c`, commits, `mermaid-cli`) remain manual follow-ups.
 
 ---
@@ -57,9 +59,9 @@ Passive documentation and skill Markdown changes are exempt from executable unit
 
 | Story / criterion or regression risk | Verification procedure | Observed result and evidence |
 | --- | --- | --- |
-| `US-01 / AC-01` | Inspected lines 1–35 of `README.md` and `README.es.md` for `<a id="top"></a>`, centered hero, `electron/icon.png` (`width="104"`), spaced H1 SVG (`width="34"`), tagline `< 120` chars (EN 99, ES 110), `for-the-badge` badges (`labelColor=0F1722`, `#007C99` / `#7800C7`, live CI badge), quick-nav `&bull;` bar, and language switcher. | Passed (`README.md`, `README.es.md`) |
-| `US-01 / AC-02` | Inspected all H2/H3/H4 headings (`28` / `22` / `18` px with space), centered `width="28"` dividers before each H2, and localized `<div align="right"><a href="#top">Back to top</a></div>` / `Volver arriba` links in both files. | Passed (`README.md`, `README.es.md`) |
-| `US-01 / AC-03` | Inspected 3-column Troubleshooting GFM table (`Symptom \| Cause \| Resolution` / `Síntoma \| Causa \| Solución`) with all 5 verified platform notes and centered footer `<img src="electron/icon.png" width="44" alt="" />`. | Passed (`README.md`, `README.es.md`) |
+| `US-01 / AC-01` | Inspected lines 1–42 of `README.md` and `README.es.md` for `<a id="top"></a>`, centered hero with transparent `docs/assets/llmtuner-mark.svg` (`width="104"`), `docs/assets/llmtuner-wordmark.svg` (`width="240"`), spaced H1 SVG (`width="34"`), tagline `< 120` chars (EN 99, ES 110), 4 vibrant `for-the-badge` badges (`labelColor=1F2937`, alternating `#00B8D9` / `#9C05FF`), single `&bull;` quick-nav bar (with companion language link), lead paragraph, and top-fold `[!IMPORTANT]` alert. | Passed (`README.md`, `README.es.md`, `docs/assets/llmtuner-mark.svg`, `docs/assets/llmtuner-wordmark.svg`) |
+| `US-01 / AC-02` | Inspected all H2/H3/H4 headings (`28` / `22` / `18` px with space), centered transparent `docs/assets/llmtuner-mark.svg` (`width="28"`) dividers before each H2, and localized `<div align="right"><a href="#top">Back to top</a></div>` / `Volver arriba` links in both files. | Passed (`README.md`, `README.es.md`) |
+| `US-01 / AC-03` | Inspected 3-column Troubleshooting GFM table (`Symptom \| Cause \| Resolution` / `Síntoma \| Causa \| Solución`) with all 5 verified platform notes and centered footer `<img src="docs/assets/llmtuner-mark.svg" width="44" alt="" />`. | Passed (`README.md`, `README.es.md`) |
 | `US-01 / AC-04` | Verified all relative file paths (`package.json`, `LICENSE`, `electron/icon.png`, `docs/assets/llmtuner-heading.svg`, `docs/USER_GUIDE.md`, `docs/server-autostart*.md`, `docs/releases/0.6.1.md`, `.github/workflows/ci.yml`), heading anchors, single-line links, image alt texts, 2 non-consecutive alerts, and fenced code tags. | Passed structurally; `mermaid-cli` parse check manual-only (shell unavailable due to missing workspace directory) |
 | `US-02 / AC-01` | Reviewed updated `projectsetup/.agents/skills/update-readme/references/visual-format.md` for full GitHub-safe layout spec, `for-the-badge` and CI badge rules, asset/color detection, and fallback rules when assets/colors are absent. | Passed (`projectsetup/.agents/skills/update-readme/references/visual-format.md`) |
 | `US-02 / AC-02` | Reviewed `projectsetup/.agents/skills/update-readme/SKILL.md` and `references/archetypes-and-checklists.md` for alignment with `visual-format.md` and valid relative links. | Passed (`SKILL.md`, `references/archetypes-and-checklists.md`) |
