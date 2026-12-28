@@ -2,18 +2,21 @@
 
 <div align="center">
 
-<img src="electron/icon.png" alt="Ícono de LLM Tuner" width="104" />
+<img src="docs/assets/llmtuner-mark.svg" alt="Ícono de LLM Tuner" width="104" />
+
+<br />
+
+<img src="docs/assets/llmtuner-wordmark.svg" alt="Wordmark de LLM Tuner" width="240" />
 
 # <img src="docs/assets/llmtuner-heading.svg" alt="" width="34" /> LLM Tuner
 
 **Detecta tu hardware y encuentra la configuración más rápida para ejecutar LLMs locales con LM Studio u Ollama.**
 
 <p>
-<a href="package.json"><img src="https://img.shields.io/badge/version-0.6.1-007C99?style=for-the-badge&labelColor=0F1722" alt="Versión 0.6.1" /></a>
-<a href="package.json"><img src="https://img.shields.io/badge/node-%3E%3D24-7800C7?style=for-the-badge&labelColor=0F1722" alt="Node.js >=24" /></a>
-<a href="#características-principales"><img src="https://img.shields.io/badge/engines-LM%20Studio%20%C2%B7%20Ollama-007C99?style=for-the-badge&labelColor=0F1722" alt="LM Studio y Ollama" /></a>
-<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7800C7?style=for-the-badge&labelColor=0F1722" alt="Licencia MIT" /></a>
-<a href="https://github.com/ronald32acunadev/llmtuner/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ronald32acunadev/llmtuner/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=0F1722" alt="Estado de CI" /></a>
+<a href="package.json"><img src="https://img.shields.io/badge/node-%3E%3D24-00B8D9?style=for-the-badge&labelColor=1F2937" alt="Node.js >=24" /></a>
+<a href="package.json"><img src="https://img.shields.io/badge/version-0.6.1-9C05FF?style=for-the-badge&labelColor=1F2937" alt="Versión 0.6.1" /></a>
+<a href="#características-principales"><img src="https://img.shields.io/badge/engines-LM%20Studio%20%C2%B7%20Ollama-00B8D9?style=for-the-badge&labelColor=1F2937" alt="LM Studio y Ollama" /></a>
+<a href="#instalación"><img src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-9C05FF?style=for-the-badge&labelColor=1F2937" alt="macOS Linux Windows" /></a>
 </p>
 
 <p>
@@ -21,18 +24,18 @@
 <a href="#uso"><strong>Uso</strong></a> &bull;
 <a href="#arquitectura-y-rutas-de-almacenamiento"><strong>Arquitectura</strong></a> &bull;
 <a href="#desarrollo-y-pruebas"><strong>Pruebas</strong></a> &bull;
-<a href="#documentación-soporte-y-contribuciones"><strong>Soporte</strong></a>
-</p>
-
-<p>
-<a href="README.md"><strong>English</strong></a> &middot; <a href="README.es.md"><strong>Español</strong></a>
+<a href="#documentación-soporte-y-contribuciones"><strong>Soporte</strong></a> &bull;
+<a href="README.md"><strong>English</strong></a>
 </p>
 
 </div>
 
 LLM Tuner (`llm-tuner`, repositorio `llmtuner`) detecta tu CPU, RAM y GPUs, inspecciona los metadatos de modelos GGUF locales, mide configuraciones candidatas sobre tu hardware real y aplica el ajuste más rápido para el tamaño de contexto y el perfil de calidad que necesitas. En lugar de probar manualmente capas en GPU, cuantización de caché KV, número de hilos u orden de múltiples GPUs en cada modelo, mide el rendimiento real una sola vez y guarda presets reutilizables vinculados a la huella de tu hardware.
 
-<div align="center"><img src="electron/icon.png" width="28" alt="" /></div>
+> [!IMPORTANT]
+> El ajuste ejecuta pruebas reales de inferencia y puede descargar modelos cargados actualmente, modificar la configuración del motor y reiniciar sus servicios. Usa `--dry-run` para medir y previsualizar cambios sin guardar un preset ni aplicar la configuración final.
+
+<div align="center"><img src="docs/assets/llmtuner-mark.svg" width="28" alt="" /></div>
 
 ## <img src="docs/assets/llmtuner-heading.svg" alt="" width="28" /> Contenido
 
@@ -46,7 +49,7 @@ LLM Tuner (`llm-tuner`, repositorio `llmtuner`) detecta tu CPU, RAM y GPUs, insp
 - [Documentación, soporte y contribuciones](#documentación-soporte-y-contribuciones)
 - [Licencia](#licencia)
 
-<div align="center"><img src="electron/icon.png" width="28" alt="" /></div>
+<div align="center"><img src="docs/assets/llmtuner-mark.svg" width="28" alt="" /></div>
 
 ## <img src="docs/assets/llmtuner-heading.svg" alt="" width="28" /> Características principales
 
@@ -61,12 +64,12 @@ LLM Tuner (`llm-tuner`, repositorio `llmtuner`) detecta tu CPU, RAM y GPUs, insp
 
 <div align="right"><a href="#top">Volver arriba</a></div>
 
-<div align="center"><img src="electron/icon.png" width="28" alt="" /></div>
+<div align="center"><img src="docs/assets/llmtuner-mark.svg" width="28" alt="" /></div>
 
 ## <img src="docs/assets/llmtuner-heading.svg" alt="" width="28" /> Cómo funciona
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#007c99", "primaryTextColor": "#ffffff", "primaryBorderColor": "#007c99", "lineColor": "#7800c7"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#00B8D9", "primaryTextColor": "#ffffff", "primaryBorderColor": "#00B8D9", "lineColor": "#9C05FF"}}}%%
 flowchart LR
   A["Detectar hardware"] --> B["Leer metadatos del modelo"]
   B --> C{"¿Preset válido?"}
@@ -86,12 +89,9 @@ Las decisiones sin pérdida (orden de GPUs, ubicación de capas, hilos de CPU) s
 | `balanced` | Velocidad ponderada por calidad KV (predeterminado) | Variante seleccionada actualmente | Todos los tipos KV soportados por el motor |
 | `quality` | Máxima fidelidad que quepa completa en GPU | Variante descargada más pesada que quepa 100 % en GPU | Solo tipos KV precisos (`f16`, `q8_0`); recurre a `balanced` si ninguna cabe |
 
-> [!NOTE]
-> El ajuste ejecuta pruebas reales de inferencia y puede descargar modelos cargados actualmente, modificar la configuración del motor y reiniciar sus servicios. Usa `--dry-run` para medir y previsualizar cambios sin guardar un preset ni aplicar la configuración final.
-
 <div align="right"><a href="#top">Volver arriba</a></div>
 
-<div align="center"><img src="electron/icon.png" width="28" alt="" /></div>
+<div align="center"><img src="docs/assets/llmtuner-mark.svg" width="28" alt="" /></div>
 
 ## <img src="docs/assets/llmtuner-heading.svg" alt="" width="28" /> Instalación
 
@@ -124,7 +124,7 @@ npm start
 
 <div align="right"><a href="#top">Volver arriba</a></div>
 
-<div align="center"><img src="electron/icon.png" width="28" alt="" /></div>
+<div align="center"><img src="docs/assets/llmtuner-mark.svg" width="28" alt="" /></div>
 
 ## <img src="docs/assets/llmtuner-heading.svg" alt="" width="28" /> Uso
 
@@ -264,7 +264,7 @@ llm-tuner /engines --engine ollama --path /mnt/models/ollama
 
 <div align="right"><a href="#top">Volver arriba</a></div>
 
-<div align="center"><img src="electron/icon.png" width="28" alt="" /></div>
+<div align="center"><img src="docs/assets/llmtuner-mark.svg" width="28" alt="" /></div>
 
 ## <img src="docs/assets/llmtuner-heading.svg" alt="" width="28" /> Arquitectura y rutas de almacenamiento
 
@@ -282,7 +282,7 @@ llm-tuner /engines --engine ollama --path /mnt/models/ollama
 │   ├── i18n/             # Catálogos de mensajes en inglés y español
 │   ├── platform/         # Autorización de Ollama por SO, inicio automático y servidor compartido
 │   └── web/              # Servidor HTTP/SSE y recursos del panel web (src/web/public/)
-├── docs/                 # Guía de usuario, documentación de autoinicio y notas de versión
+├── docs/                 # Guía de usuario, documentación de autoinicio, assets y notas de versión
 ├── scripts/              # Scripts auxiliares para pruebas locales y configuración de Ollama
 └── test/                 # Suite de pruebas automatizadas con node:test
 ```
@@ -302,11 +302,11 @@ LLM Tuner guarda las preferencias (`settings.json`), la configuración del servi
 
 <div align="right"><a href="#top">Volver arriba</a></div>
 
-<div align="center"><img src="electron/icon.png" width="28" alt="" /></div>
+<div align="center"><img src="docs/assets/llmtuner-mark.svg" width="28" alt="" /></div>
 
 ## <img src="docs/assets/llmtuner-heading.svg" alt="" width="28" /> Desarrollo y pruebas
 
-LLM Tuner utiliza módulos ES puros en Node.js 24+ (verificado en Node 24 y 26 LTS) sin paso de compilación. Las pruebas emplean `node:test` y `node:assert/strict` con motores y hardware simulados para ejecutarse sin GPU ni servidor de modelos activo.
+LLM Tuner utiliza módulos ES puros en Node.js 24+ (verificado en [GitHub Actions CI](.github/workflows/ci.yml) en Node 24 y 26 LTS) sin paso de compilación. Las pruebas emplean `node:test` y `node:assert/strict` con motores y hardware simulados para ejecutarse sin GPU ni servidor de modelos activo.
 
 ```bash
 # Instalar dependencias exactas del lockfile
@@ -328,7 +328,7 @@ npm pack --dry-run
 
 <div align="right"><a href="#top">Volver arriba</a></div>
 
-<div align="center"><img src="electron/icon.png" width="28" alt="" /></div>
+<div align="center"><img src="docs/assets/llmtuner-mark.svg" width="28" alt="" /></div>
 
 ## <img src="docs/assets/llmtuner-heading.svg" alt="" width="28" /> Solución de problemas y notas por plataforma
 
@@ -342,7 +342,7 @@ npm pack --dry-run
 
 <div align="right"><a href="#top">Volver arriba</a></div>
 
-<div align="center"><img src="electron/icon.png" width="28" alt="" /></div>
+<div align="center"><img src="docs/assets/llmtuner-mark.svg" width="28" alt="" /></div>
 
 ## <img src="docs/assets/llmtuner-heading.svg" alt="" width="28" /> Documentación, soporte y contribuciones
 
@@ -354,7 +354,7 @@ npm pack --dry-run
 
 <div align="right"><a href="#top">Volver arriba</a></div>
 
-<div align="center"><img src="electron/icon.png" width="28" alt="" /></div>
+<div align="center"><img src="docs/assets/llmtuner-mark.svg" width="28" alt="" /></div>
 
 ## <img src="docs/assets/llmtuner-heading.svg" alt="" width="28" /> Licencia
 
@@ -362,6 +362,6 @@ MIT © Ronald Daniel Acuña Arias. Consulta [LICENSE](LICENSE) para más detalle
 
 <div align="center">
 
-<img src="electron/icon.png" width="44" alt="" />
+<img src="docs/assets/llmtuner-mark.svg" width="44" alt="" />
 
 </div>

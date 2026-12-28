@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="LLM Tuner mark">
+  <defs>
+    <linearGradient id="llmtuner-cyan" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00E5FF"/>
+      <stop offset="100%" stop-color="#00B8D9"/>
+    </linearGradient>
+    <linearGradient id="llmtuner-purple" x1="44" y1="82" x2="84" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B03BFF"/>
+      <stop offset="100%" stop-color="#9C05FF"/>
+    </linearGradient>
+  </defs>
+  <path d="M 64 108 A 44 44 0 1 1 104.8 80.5" fill="none" stroke="url(#llmtuner-cyan)" stroke-width="9" stroke-linecap="round"/>
+  <line x1="88.7" y1="39.3" x2="101.5" y2="26.5" stroke="#CBD5E1" stroke-width="8.5" stroke-linecap="round"/>
+  <rect x="46" y="41" width="36" height="10" rx="5" fill="url(#llmtuner-cyan)"/>
+  <rect x="36" y="59" width="56" height="10" rx="5" fill="url(#llmtuner-cyan)"/>
+  <rect x="46" y="77" width="36" height="10" rx="5" fill="url(#llmtuner-purple)"/>
+</svg>
