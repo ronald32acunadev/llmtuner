@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="330" height="74" viewBox="0 0 330 74" role="img" aria-label="LLM Tuner">
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="66" viewBox="0 0 250 66" role="img" aria-label="LLM Tuner">
   <defs>
-    <linearGradient id="wordmark-cyan" x1="40" y1="16" x2="270" y2="60" gradientUnits="userSpaceOnUse">
+    <linearGradient id="wordmark-cyan" x1="8" y1="12" x2="224" y2="54" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#00E5FF"/>
       <stop offset="100%" stop-color="#00B8D9"/>
     </linearGradient>
   </defs>
-  <text x="154" y="56" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800" letter-spacing="-1.5" fill="url(#wordmark-cyan)">llmtuner</text>
-  <circle cx="282" cy="19" r="8.5" fill="#9C05FF"/>
+  <text x="114" y="54" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800" letter-spacing="-1.5" fill="url(#wordmark-cyan)">llmtuner</text>
+  <circle cx="236" cy="18" r="8" fill="#9C05FF"/>
 </svg>

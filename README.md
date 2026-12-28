@@ -10,7 +10,7 @@
 
 # <img src="docs/assets/llmtuner-heading.svg" alt="" width="34" /> LLM Tuner
 
-**Detect your hardware and find the fastest configuration to run local LLMs with LM Studio or Ollama.**
+**Detect your hardware and find the fastest local LLM setup for LM Studio or Ollama.**
 
 <p>
 <a href="package.json"><img src="https://img.shields.io/badge/node-%3E%3D24-00B8D9?style=for-the-badge&labelColor=1F2937" alt="Node.js >=24" /></a>

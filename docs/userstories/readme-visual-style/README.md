@@ -14,7 +14,7 @@
   - App icon (desktop): `electron/icon.png`
   - Transparent vector mark (hero `104px`, dividers `28px`, footer `44px`): `docs/assets/llmtuner-mark.svg` (created on explicit user approval, derived from `electron/icon.png`)
   - Hero wordmark (`240px`): `docs/assets/llmtuner-wordmark.svg` (created on explicit user approval)
-  - Inline heading accent SVG: `docs/assets/llmtuner-heading.svg` (`#00E0FA`, `#9C05FF`, `#DEE2EB`)
+  - Inline heading accent SVG: `docs/assets/llmtuner-heading.svg` (`>_•` terminal-prompt motif matching `VoiceFlipSkills` and `projectsetup`, `#00E5FF`, `#9C05FF`, `#CBD5E1`, `36x22`)
 - **Tracked Brand Colors (`src/web/public/style.css` & `docs/assets/llmtuner-heading.svg`)**:
   - Vibrant primary cyan: `#00B8D9` / `#00E5FF`
   - Vibrant secondary purple: `#9C05FF`
